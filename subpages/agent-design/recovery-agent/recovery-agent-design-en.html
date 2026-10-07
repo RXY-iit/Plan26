@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Recovery Agent Design | FY2026</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg:      #f8fafc;
+  --surface: #ffffff;
+  --surface2:#f1f5f9;
+  --border:  #e2e8f0;
+  --border2: #cbd5e1;
+  --accent:  #2563eb;
+  --accent-l:#eff6ff;
+  --accent-m:#bfdbfe;
+  --green:   #059669;
+  --green-l: #ecfdf5;
+  --amber:   #d97706;
+  --amber-l: #fffbeb;
+  --red:     #dc2626;
+  --red-l:   #fef2f2;
+  --purple:  #7c3aed;
+  --purple-l:#f5f3ff;
+  --teal:    #0d9488;
+  --teal-l:  #f0fdfa;
+  --text:    #0f172a;
+  --text2:   #334155;
+  --muted:   #64748b;
+  --mono:    'JetBrains Mono','Fira Code','Courier New',monospace;
+  --r: 12px;
+  --sh-sm: 0 1px 3px rgba(0,0,0,.06), 0 1px 2px rgba(0,0,0,.04);
+  --sh:    0 4px 16px rgba(0,0,0,.08);
+}
+html { scroll-behavior: smooth; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+  background: var(--bg); color: var(--text); line-height: 1.75;
+}
+
+/* ── NAV ── */
+nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 300;
+  height: 56px; background: rgba(255,255,255,.97);
+  backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center;
+}
+.nav-inner { max-width: 1200px; margin: 0 auto; width: 100%; padding: 0 28px; display: flex; align-items: center; gap: 2px; }
+.nav-logo { display: flex; align-items: center; gap: 8px; text-decoration: none; margin-right: 16px; flex-shrink: 0; }
+.nav-logo-icon { width: 30px; height: 30px; background: var(--text); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 15px; }
+.nav-logo-sep { font-size: 20px; color: var(--border2); font-weight: 300; }
+.nav-logo-text { font-size: 12px; color: var(--muted); font-weight: 600; }
+.nav-item { position: relative; }
+.nav-btn {
+  display: flex; align-items: center; gap: 4px;
+  font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .07em;
+  color: var(--muted); text-decoration: none; padding: 6px 11px; border-radius: 7px;
+  border: none; background: none; cursor: pointer; font-family: inherit;
+  transition: background .12s, color .12s; white-space: nowrap;
+}
+.nav-btn:hover { background: var(--surface2); color: var(--text); }
+.nav-caret { font-size: 8px; opacity: .5; transition: transform .15s; }
+.nav-item:hover .nav-caret { transform: rotate(180deg); }
+.nav-drop {
+  position: absolute; top: calc(100% + 8px); left: 50%; transform: translateX(-50%) translateY(-5px);
+  min-width: 240px; background: #fff; border: 1px solid var(--border); border-radius: 14px;
+  box-shadow: 0 12px 40px rgba(0,0,0,.11), 0 2px 8px rgba(0,0,0,.05);
+  padding: 8px; z-index: 999; opacity: 0; pointer-events: none; transition: opacity .15s, transform .15s;
+}
+.nav-drop.open { opacity: 1; pointer-events: auto; transform: translateX(-50%) translateY(0); }
+.nav-drop-link { display: flex; align-items: center; gap: 10px; text-decoration: none; padding: 9px 10px; border-radius: 9px; transition: background .1s; }
+.nav-drop-link:hover { background: var(--surface2); }
+.nav-dl-icon { font-size: 18px; flex-shrink: 0; }
+.nav-dl-name { font-size: 13px; font-weight: 600; color: var(--text); line-height: 1.3; }
+.nav-dl-sub { font-size: 11px; color: var(--muted); }
+.nav-drop-sep { height: 1px; background: var(--border); margin: 5px 6px; }
+.nav-right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.nav-badge-pill { font-size: 11px; font-weight: 700; background: var(--purple-l); color: var(--purple); border: 1px solid rgba(124,58,237,.25); padding: 4px 12px; border-radius: 99px; white-space: nowrap; }
+.lang-toggle { display: flex; align-items: center; gap: 2px; background: var(--surface2); border: 1px solid var(--border); border-radius: 99px; padding: 3px; }
+.lang-btn { font-size: 11px; font-weight: 800; text-decoration: none; color: var(--muted); padding: 4px 11px; border-radius: 99px; transition: background .12s, color .12s; }
+.lang-btn.active { background: #fff; color: var(--text); box-shadow: var(--sh-sm); }
+.lang-btn:hover:not(.active) { color: var(--text); }
+
+/* ── HERO ── */
+.page-hero {
+  padding: 88px 24px 52px;
+  background: linear-gradient(135deg, #fff 0%, #f5f3ff 55%, #fef2f2 100%);
+  border-bottom: 1px solid var(--border); position: relative; overflow: hidden;
+}
+.page-hero::before {
+  content: ''; position: absolute; inset: 0;
+  background-image: linear-gradient(rgba(124,58,237,.04) 1px, transparent 1px), linear-gradient(90deg, rgba(124,58,237,.04) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+.hero-inner { max-width: 960px; margin: 0 auto; position: relative; }
+.hero-tag {
+  display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; letter-spacing: .06em;
+  color: var(--purple); background: var(--purple-l); border: 1px solid rgba(124,58,237,.2);
+  padding: 3px 12px; border-radius: 99px; margin-bottom: 12px;
+}
+h1 { font-size: clamp(24px, 4.2vw, 36px); font-weight: 800; color: var(--text); margin-bottom: 8px; }
+.hero-desc { font-size: 15px; color: var(--muted); margin-bottom: 20px; max-width: 68ch; }
+.hero-badges { display: flex; gap: 10px; flex-wrap: wrap; }
+.hero-badge {
+  display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700;
+  padding: 5px 13px; border-radius: 8px; background: var(--surface); border: 1px solid var(--border); box-shadow: var(--sh-sm);
+}
+.hero-badge.amber { color: var(--amber); border-color: rgba(217,119,6,.25); background: var(--amber-l); }
+.hero-badge.muted { color: var(--muted); }
+
+/* ── MAIN ── */
+main { max-width: 960px; margin: 0 auto; padding: 44px 24px 100px; }
+.section-hd { display: flex; align-items: center; gap: 14px; margin: 52px 0 18px; scroll-margin-top: 76px; }
+.section-hd:first-child { margin-top: 0; }
+.section-icon { width: 42px; height: 42px; border-radius: 12px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 20px; border: 1px solid var(--border); box-shadow: var(--sh-sm); }
+.section-icon.purple { background: var(--purple-l); }
+.section-icon.blue   { background: var(--accent-l); }
+.section-icon.amber  { background: var(--amber-l); }
+.section-icon.teal   { background: var(--teal-l); }
+.section-icon.red    { background: var(--red-l); }
+.section-icon.green  { background: var(--green-l); }
+.section-title { font-size: 17px; font-weight: 800; color: var(--text); }
+.section-sub   { font-size: 12.5px; color: var(--muted); margin-top: 1px; }
+
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 22px 24px; margin-bottom: 14px; box-shadow: var(--sh-sm); }
+.card-title { font-size: 14.5px; font-weight: 700; color: var(--text); margin-bottom: 10px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.card-body { font-size: 13.5px; color: var(--text2); line-height: 1.85; }
+.card-body p { margin-bottom: 8px; }
+.card-body p:last-child { margin-bottom: 0; }
+.card-h { font-size: 12.5px; font-weight: 800; color: var(--text); margin: 18px 0 2px; }
+.card-h:first-child { margin-top: 0; }
+
+/* Subsection divider (supporting info below) */
+.sub-divider { display: flex; align-items: center; gap: 12px; margin: 56px 0 18px; }
+.sub-divider .sd-line { flex: 1; height: 1px; background: var(--border); }
+.sub-divider .sd-label { font-size: 11px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; white-space: nowrap; }
+
+/* Positioning: is / is not */
+.pos-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+.pos-row { display: flex; align-items: flex-start; gap: 10px; font-size: 12.5px; padding: 10px 14px; border-radius: 9px; }
+.pos-row.no  { background: var(--red-l); border: 1px solid rgba(220,38,38,.18); color: #7f1d1d; }
+.pos-mark { font-weight: 800; flex-shrink: 0; }
+@media (max-width: 640px) { .pos-grid { grid-template-columns: 1fr; } }
+
+/* System architecture (horizontal flow) */
+.sys-flow { display: flex; flex-wrap: wrap; align-items: stretch; gap: 4px; margin-top: 16px; }
+.sys-node { flex: 1 1 160px; background: var(--surface2); border: 1.5px solid var(--border2); border-radius: 12px; padding: 16px 14px; text-align: center; }
+.sys-node .sn-icon { font-size: 26px; margin-bottom: 6px; }
+.sys-node .sn-title { font-size: 13px; font-weight: 800; color: var(--text); }
+.sys-node .sn-desc { font-size: 10.5px; color: var(--muted); margin-top: 3px; line-height: 1.5; }
+.sys-node.highlight { background: var(--purple-l); border-color: rgba(124,58,237,.35); }
+.sys-arrow { display: flex; align-items: center; justify-content: center; font-size: 18px; color: var(--border2); flex: 0 0 22px; }
+@media (max-width: 700px) { .sys-flow { flex-direction: column; } .sys-arrow { transform: rotate(90deg); flex-basis: auto; padding: 2px 0; } }
+
+/* Image placeholder */
+.img-placeholder {
+  margin-top: 14px; border: 2px dashed var(--border2); border-radius: 12px; background: var(--surface2);
+  min-height: 220px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; color: var(--muted);
+}
+.img-placeholder .ip-icon { font-size: 30px; }
+.img-placeholder .ip-text { font-size: 12.5px; font-weight: 700; }
+.img-placeholder .ip-sub { font-size: 11px; }
+
+.arch-img-wrap { margin-top: 14px; }
+.arch-img { display: block; width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--border); box-shadow: var(--sh); cursor: zoom-in; transition: opacity .15s; }
+.arch-img:hover { opacity: .92; }
+.arch-img-caption { margin-top: 8px; font-size: 11.5px; color: var(--muted); text-align: center; }
+
+/* Lightbox (click image to view fullscreen) */
+.lightbox-overlay {
+  position: fixed; inset: 0; z-index: 1000; background: rgba(15,23,42,.88);
+  display: none; align-items: center; justify-content: center; padding: 48px;
+  cursor: zoom-out;
+}
+.lightbox-overlay.open { display: flex; }
+.lightbox-overlay img { max-width: 100%; max-height: 100%; border-radius: 8px; box-shadow: 0 20px 60px rgba(0,0,0,.45); cursor: default; }
+.lightbox-close {
+  position: fixed; top: 20px; right: 24px; width: 40px; height: 40px; border-radius: 50%;
+  background: rgba(255,255,255,.12); border: none; color: #fff; font-size: 20px; line-height: 1;
+  display: flex; align-items: center; justify-content: center; cursor: pointer; transition: background .15s;
+}
+.lightbox-close:hover { background: rgba(255,255,255,.22); }
+
+/* 5-step workflow (main visual) */
+.flow5 { display: flex; flex-wrap: wrap; align-items: stretch; gap: 2px; margin-top: 18px; }
+.flow5-step {
+  flex: 1 1 128px; min-width: 0; display: flex; flex-direction: column; gap: 6px; text-decoration: none;
+  background: var(--surface); border: 1.5px solid var(--border); border-radius: 14px; padding: 18px 16px;
+  transition: all .18s; box-shadow: var(--sh-sm); color: inherit;
+}
+.flow5-step:hover { border-color: var(--purple); box-shadow: var(--sh); transform: translateY(-3px); }
+.flow5-num { font-family: var(--mono); font-size: 10px; font-weight: 800; color: var(--purple); }
+.flow5-icon { font-size: 26px; }
+.flow5-title { font-size: 13.5px; font-weight: 800; color: var(--text); }
+.flow5-title small { display: block; font-weight: 600; font-size: 10.5px; color: var(--muted); margin-top: 1px; }
+.flow5-desc { font-size: 11px; color: var(--text2); line-height: 1.6; }
+.flow5-go { font-size: 10.5px; font-weight: 700; color: var(--purple); margin-top: auto; padding-top: 4px; }
+.flow5-arrow { display: flex; align-items: center; justify-content: center; font-size: 16px; color: var(--border2); flex: 0 0 14px; }
+@media (max-width: 760px) { .flow5 { flex-direction: column; } .flow5-arrow { transform: rotate(90deg); flex-basis: auto; padding: 0; margin: -4px 0; } }
+
+/* Wake-up triggers, 2 cards */
+.wake-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+.wake-card { background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; display: flex; gap: 10px; align-items: flex-start; }
+.wake-icon { font-size: 20px; flex-shrink: 0; }
+.wake-title { font-size: 13px; font-weight: 800; color: var(--text); margin-bottom: 2px; }
+.wake-desc { font-size: 12px; color: var(--text2); line-height: 1.6; }
+@media (max-width: 640px) { .wake-grid { grid-template-columns: 1fr; } }
+
+/* Table */
+.tbl-wrap { margin-top: 14px; overflow-x: auto; }
+table.tbl { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+table.tbl th { text-align: left; font-size: 11px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; padding: 8px 10px; border-bottom: 2px solid var(--border); white-space: nowrap; }
+table.tbl td { padding: 9px 10px; border-bottom: 1px solid var(--border); color: var(--text2); vertical-align: top; }
+table.tbl tr:last-child td { border-bottom: none; }
+
+/* Dependency chain (horizontal chips) */
+.chain-flow { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 8px; }
+.chain-chip { background: #fff; border: 1.5px solid var(--border2); border-radius: 8px; padding: 6px 12px; font-size: 11.5px; font-weight: 700; color: var(--text2); }
+.chain-arrow { font-size: 13px; color: var(--border2); }
+
+.info-callout { margin-top: 12px; font-size: 12px; color: var(--accent); background: var(--accent-l); border: 1px solid var(--accent-m); border-radius: 8px; padding: 9px 13px; }
+
+/* 4-stage diagnosis flow (Detect B) */
+.diag-flow { position: relative; margin-top: 16px; padding-left: 2px; }
+.diag-flow::before { content: ''; position: absolute; left: 18px; top: 6px; bottom: 6px; width: 2px; background: var(--border); }
+.diag-step { position: relative; display: flex; gap: 14px; padding-bottom: 16px; }
+.diag-step:last-child { padding-bottom: 0; }
+.diag-num {
+  position: relative; z-index: 1; flex-shrink: 0; width: 37px; height: 37px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; font-size: 16px;
+  background: #fff; border: 2px solid var(--teal);
+}
+.diag-step.exit .diag-num { border-color: var(--green); }
+.diag-step.final .diag-num { border-color: var(--purple); }
+.diag-body { flex: 1; background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 11px 15px; }
+.diag-title { font-size: 13px; font-weight: 800; color: var(--text); margin-bottom: 3px; }
+.diag-desc { font-size: 12px; color: var(--text2); line-height: 1.75; }
+.diag-exit-tag { display: inline-block; margin-top: 6px; font-size: 10.5px; font-weight: 700; padding: 2px 8px; border-radius: 4px; background: var(--green-l); color: var(--green); border: 1px solid rgba(5,150,105,.2); }
+
+/* Evidence list */
+.evi-list { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.evi-item { display: flex; gap: 10px; align-items: flex-start; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; font-size: 12.5px; color: var(--text2); }
+.evi-icon { font-size: 16px; flex-shrink: 0; }
+
+/* Link box (e.g. Health Dashboard) */
+.link-box { margin-top: 14px; display: flex; align-items: center; gap: 12px; background: var(--teal-l); border: 1px solid rgba(13,148,136,.25); border-radius: 10px; padding: 13px 16px; flex-wrap: wrap; }
+.link-box .lb-icon { font-size: 20px; }
+.link-box .lb-text { flex: 1; min-width: 180px; font-size: 12.5px; color: #115e59; }
+.link-box .lb-link { font-size: 12px; font-weight: 800; color: var(--teal); text-decoration: none; white-space: nowrap; }
+.link-box .lb-link:hover { text-decoration: underline; }
+
+/* Investigate: 3 cases */
+.case-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; margin-top: 14px; }
+.case-card { border-radius: 12px; padding: 16px 16px; border: 1.5px solid; }
+.case-card.hw      { background: var(--red-l); border-color: rgba(220,38,38,.25); }
+.case-card.known   { background: var(--teal-l); border-color: rgba(13,148,136,.25); }
+.case-card.unknown { background: var(--purple-l); border-color: rgba(124,58,237,.25); }
+.case-icon { font-size: 22px; margin-bottom: 6px; }
+.case-title { font-size: 13px; font-weight: 800; color: var(--text); margin-bottom: 4px; }
+.case-desc { font-size: 11.5px; color: var(--text2); line-height: 1.6; margin-bottom: 8px; }
+.case-tag { display: inline-block; font-size: 10.5px; font-weight: 800; font-family: var(--mono); padding: 2px 8px; border-radius: 5px; background: #fff; }
+.case-card.hw .case-tag { color: var(--red); }
+.case-card.known .case-tag { color: var(--teal); }
+.case-card.unknown .case-tag { color: var(--purple); }
+@media (max-width: 760px) { .case-grid { grid-template-columns: 1fr; } }
+
+/* Playbook mini row (overview only) */
+.pb-mini { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; align-items: center; }
+.pb-mini-chip { background: #fff; border: 1px solid var(--border2); border-radius: 7px; padding: 6px 11px; font-size: 11.5px; font-weight: 700; color: var(--text2); }
+.pb-mini-arrow { font-size: 12px; color: var(--border2); }
+.jump-link { display: inline-block; margin-top: 12px; font-size: 12px; font-weight: 700; color: var(--purple); text-decoration: none; }
+.jump-link:hover { text-decoration: underline; }
+
+/* Risk levels */
+.risk-grid { display: grid; grid-template-columns: repeat(5,1fr); gap: 8px; margin-top: 14px; }
+.risk-chip { border-radius: 10px; padding: 12px 10px; text-align: center; border: 1.5px solid; }
+.risk-chip .rc-lv { font-family: var(--mono); font-weight: 800; font-size: 14px; margin-bottom: 4px; }
+.risk-chip .rc-desc { font-size: 10.5px; line-height: 1.5; }
+.risk-chip.a0 { background: var(--green-l); border-color: rgba(5,150,105,.3); color: #065f46; }
+.risk-chip.a1 { background: var(--accent-l); border-color: var(--accent-m); color: #1e40af; }
+.risk-chip.a2 { background: var(--amber-l); border-color: rgba(217,119,6,.3); color: #92400e; }
+.risk-chip.a3 { background: #fff0e6; border-color: rgba(234,88,12,.3); color: #9a3412; }
+.risk-chip.a4 { background: var(--red-l); border-color: rgba(220,38,38,.3); color: #7f1d1d; }
+@media (max-width: 640px) { .risk-grid { grid-template-columns: repeat(3,1fr); } }
+.rule-box { margin-top: 14px; background: var(--red-l); border: 1px solid rgba(220,38,38,.2); border-radius: 9px; padding: 12px 16px; font-size: 12.5px; color: #7f1d1d; }
+
+/* Resolve: risk level table */
+table.risk-tbl td:first-child, table.risk-tbl th:first-child { white-space: nowrap; }
+table.risk-tbl .rt-who { font-weight: 700; white-space: nowrap; }
+table.risk-tbl tr.rt-a0 { background: var(--green-l); }
+table.risk-tbl tr.rt-a1 { background: var(--accent-l); }
+table.risk-tbl tr.rt-a2 { background: var(--amber-l); }
+table.risk-tbl tr.rt-a3 { background: #fff2e8; }
+table.risk-tbl tr.rt-a4 { background: var(--red-l); }
+table.risk-tbl tr.rt-a0 .rt-lv { color: #065f46; }
+table.risk-tbl tr.rt-a1 .rt-lv { color: #1e40af; }
+table.risk-tbl tr.rt-a2 .rt-lv { color: #92400e; }
+table.risk-tbl tr.rt-a3 .rt-lv { color: #9a3412; }
+table.risk-tbl tr.rt-a4 .rt-lv { color: #7f1d1d; }
+.rt-lv { font-family: var(--mono); font-weight: 800; font-size: 13px; }
+.legend-row { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 10px; font-size: 11.5px; color: var(--muted); }
+.legend-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: middle; }
+
+/* Verify comparison */
+.verify-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
+.verify-col { border-radius: 12px; padding: 16px 18px; border: 1.5px solid var(--border); background: var(--surface2); }
+.verify-col .vc-icon { font-size: 20px; margin-bottom: 6px; }
+.verify-col .vc-title { font-size: 13px; font-weight: 800; color: var(--text); margin-bottom: 5px; }
+.verify-col .vc-desc { font-size: 12px; color: var(--text2); line-height: 1.7; }
+@media (max-width: 700px) { .verify-grid { grid-template-columns: 1fr; } }
+
+/* Close & Learn numbered list */
+.learn-list { display: flex; flex-direction: column; gap: 9px; margin-top: 12px; }
+.learn-item { display: flex; gap: 12px; align-items: flex-start; background: var(--surface2); border: 1px solid var(--border); border-radius: 9px; padding: 11px 15px; }
+.learn-num { flex-shrink: 0; width: 24px; height: 24px; border-radius: 50%; background: var(--purple); color: #fff; font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+.learn-body { flex: 1; }
+.learn-text { font-size: 12.5px; color: var(--text2); line-height: 1.6; padding-top: 2px; }
+.learn-example { margin-top: 7px; font-size: 11.5px; color: var(--text2); background: #fff; border-left: 3px solid var(--purple); padding: 7px 11px; border-radius: 6px; line-height: 1.6; }
+
+/* Playbook anatomy */
+.pb-anatomy { display: grid; grid-template-columns: repeat(4,1fr); gap: 10px; margin-top: 16px; }
+.pb-part { border-radius: 10px; padding: 14px 12px; border: 1.5px solid; text-align: center; }
+.pb-part .pb-icon { font-size: 22px; margin-bottom: 6px; }
+.pb-part .pb-name { font-size: 12.5px; font-weight: 800; margin-bottom: 4px; }
+.pb-part .pb-desc { font-size: 10.5px; line-height: 1.6; color: var(--text2); }
+.pb-part.diag    { background: var(--accent-l); border-color: var(--accent-m); }
+.pb-part.evid    { background: var(--teal-l); border-color: rgba(13,148,136,.3); }
+.pb-part.fix     { background: var(--amber-l); border-color: rgba(217,119,6,.3); }
+.pb-part.verify  { background: var(--green-l); border-color: rgba(5,150,105,.3); }
+@media (max-width: 700px) { .pb-anatomy { grid-template-columns: 1fr 1fr; } }
+
+.pb-rule { margin-top: 12px; font-size: 12.5px; color: var(--text2); background: var(--surface2); border-radius: 9px; padding: 11px 15px; border: 1px solid var(--border); }
+
+/* Playbook schema table */
+table.schema-tbl td:nth-child(1) { font-family: var(--mono); font-weight: 800; font-size: 11.5px; color: var(--teal); white-space: nowrap; }
+table.schema-tbl td:nth-child(3) { font-family: var(--mono); font-size: 11px; color: var(--text2); background: var(--surface2); }
+.pb-catalog { margin-top: 14px; }
+.pb-catalog-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.pb-catalog-chip { font-family: var(--mono); font-size: 10.5px; font-weight: 700; color: var(--teal); background: var(--teal-l); border: 1px solid rgba(13,148,136,.25); border-radius: 5px; padding: 3px 8px; }
+
+/* Recovery types */
+.recov-types { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.recov-type { display: flex; gap: 10px; align-items: baseline; font-size: 12.5px; padding: 9px 13px; border-radius: 8px; background: var(--surface2); border: 1px solid var(--border); }
+.recov-type .rt-tag { font-family: var(--mono); font-weight: 800; font-size: 10.5px; padding: 2px 8px; border-radius: 4px; flex-shrink: 0; background: #fff; border: 1px solid var(--border2); color: var(--text2); }
+
+/* Coordination boundaries */
+.boundary-row { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.boundary-item { display: flex; gap: 10px; align-items: flex-start; font-size: 12.5px; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; }
+.boundary-num { flex-shrink: 0; font-family: var(--mono); font-weight: 800; font-size: 11px; color: var(--purple); }
+
+/* Example: 5-step timeline */
+.ex-track { position: relative; margin-top: 18px; padding-left: 2px; }
+.ex-track::before { content: ''; position: absolute; left: 19px; top: 8px; bottom: 8px; width: 2px; background: var(--border); }
+.ex-step2 { position: relative; display: flex; gap: 16px; padding-bottom: 20px; }
+.ex-step2:last-child { padding-bottom: 0; }
+.ex-num2 {
+  position: relative; z-index: 1; flex-shrink: 0; width: 40px; height: 40px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; font-size: 17px;
+  background: #fff; border: 2px solid var(--purple);
+}
+.ex-body2 { flex: 1; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px 16px; box-shadow: var(--sh-sm); }
+.ex-name2 { font-size: 13.5px; font-weight: 800; color: var(--text); margin-bottom: 4px; }
+.ex-desc2 { font-size: 12.5px; color: var(--text2); line-height: 1.8; }
+.ex-desc2 ul { margin: 4px 0 0 18px; }
+.ex-desc2 li { margin-bottom: 2px; }
+
+.backlink-row { margin: 48px 0 0; padding-top: 20px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+.backlink { font-size: 13px; font-weight: 700; color: var(--accent); text-decoration: none; }
+.backlink:hover { text-decoration: underline; }
+.status-note { font-size: 11.5px; color: var(--muted); font-family: var(--mono); }
+
+footer { background: var(--text); color: rgba(255,255,255,.5); text-align: center; padding: 24px; font-size: 12.5px; }
+footer a { color: rgba(255,255,255,.75); text-decoration: none; }
+
+@media (max-width: 640px) {
+  main { padding: 32px 16px 80px; }
+  .page-hero { padding: 80px 16px 40px; }
+  .risk-grid { grid-template-columns: repeat(3,1fr); }
+}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-inner">
+    <a class="nav-logo" href="../../../plan-fy26.html">
+      <div class="nav-logo-icon">🧠</div>
+      <span class="nav-logo-sep">/</span>
+      <span class="nav-logo-text">FY26 Plan</span>
+    </a>
+    <div class="nav-item"><a class="nav-btn" href="../../../plan-fy26.html">Home</a></div>
+    <div class="nav-item"><a class="nav-btn" href="../../../todo.html">Progress</a></div>
+    <div class="nav-item">
+      <button class="nav-btn" data-nav="vision">Vision <span class="nav-caret">▾</span></button>
+      <div class="nav-drop" id="nav-vision">
+        <a class="nav-drop-link" href="../../../demo.html">
+          <span class="nav-dl-icon">🎯</span>
+          <div><div class="nav-dl-name">Demo Details</div><div class="nav-dl-sub">Demo scenarios &amp; requirements map</div></div>
+        </a>
+        <div class="nav-drop-sep"></div>
+        <a class="nav-drop-link" href="../../../disscussion/arm-demo-level123-ja.html">
+          <span class="nav-dl-icon">🦾</span>
+          <div><div class="nav-dl-name">Manipulation Demo Roadmap</div><div class="nav-dl-sub">Arm Demo Level 1-3 classification</div></div>
+        </a>
+        <a class="nav-drop-link" href="../../../disscussion/move-base-level123-ja.html">
+          <span class="nav-dl-icon">🤖</span>
+          <div><div class="nav-dl-name">Navigation Level 1-3 Classification</div><div class="nav-dl-sub">Autonomous navigation design policy</div></div>
+        </a>
+      </div>
+    </div>
+    <div class="nav-item"><a class="nav-btn" href="../../others-nav.html">Others</a></div>
+    <div class="nav-right">
+      <div class="lang-toggle">
+        <a class="lang-btn" href="recovery-agent-design-ja.html">JA</a>
+        <a class="lang-btn active" href="recovery-agent-design-en.html">EN</a>
+      </div>
+      <span class="nav-badge-pill">🧩 Agent Design — Draft</span>
+    </div>
+  </div>
+</nav>
+
+<div class="page-hero">
+  <div class="hero-inner">
+    <div class="hero-tag">🧩 Agent Design — Recovery Agent</div>
+    <h1>🩺 Recovery Agent Design</h1>
+    <p class="hero-desc">The robot system's "on-call engineer." It continuously monitors the robot and restores lost capabilities. The flow is five steps: Detect → Investigate → Resolve → Verify → Close &amp; Learn.</p>
+    <div class="hero-badges">
+      <span class="hero-badge amber">📝 Design draft · not yet implemented</span>
+      <span class="hero-badge muted">v1 — 2026-10-05</span>
+      <span class="hero-badge muted">Shared design for sim / real</span>
+    </div>
+  </div>
+</div>
+
+<main>
+
+  <!-- 1. Overall robot system architecture -->
+  <div class="section-hd">
+    <div class="section-icon blue">🏗️</div>
+    <div>
+      <div class="section-title">1. Overall Robot System Architecture</div>
+      <div class="section-sub">The big picture, to show where the Recovery Agent sits</div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-body">
+      <!-- <div class="sys-flow">
+        <div class="sys-node"><div class="sn-icon">🧑</div><div class="sn-title">Human</div><div class="sn-desc">Gives tasks in natural language</div></div>
+        <div class="sys-arrow">▶</div>
+        <div class="sys-node highlight"><div class="sn-icon">🧠</div><div class="sn-title">Mission Agent</div><div class="sn-desc">Turns instructions into a plan and oversees progress</div></div>
+        <div class="sys-arrow">▶</div>
+        <div class="sys-node"><div class="sn-icon">🦾</div><div class="sn-title">Robot Skills</div><div class="sn-desc">Individual capabilities such as move / grasp / detect</div></div>
+        <div class="sys-arrow">▶</div>
+        <div class="sys-node"><div class="sn-icon">🤖</div><div class="sn-title">Robot</div><div class="sn-desc">Real hardware / Isaac Sim</div></div>
+      </div> -->
+
+      <div class="arch-img-wrap">
+        <img class="arch-img" src="recovery-agent-design-eg.png" alt="Robot Skill–Agent architecture with a Recovery Agent" onclick="openLightbox(this)" />
+        <div class="arch-img-caption">Robot Skill–Agent architecture (including the Recovery Agent)　<span style="opacity:.7;">🔍 Click to enlarge</span></div>
+      </div>
+
+      <p style="margin-top:16px;"><strong>Recovery Agent = the "on-call engineer."</strong> Read health evidence → narrow down the problem layer by layer → fix it within its own authority → if it can't fix it, guide the on-site operator through the Dashboard → verify every step with evidence.</p>
+
+      <div class="pos-grid" style="margin-top:14px;">
+        <div class="pos-row no"><span class="pos-mark">✕</span><span><strong>Not</strong> a safety layer — it does not handle emergency stop, and it cannot bypass R0.</span></div>
+        <div class="pos-row no"><span class="pos-mark">✕</span><span><strong>Not</strong> a mission agent — it is not responsible for completing the user's task. It is responsible for "bringing the capability the task needs back to a usable state."</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. 5-step workflow -->
+  <div class="section-hd">
+    <div class="section-icon purple">🔁</div>
+    <div>
+      <div class="section-title">2. The Recovery Agent's 5-Step Workflow</div>
+      <div class="section-sub">Click any block to jump to its detail section below</div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-body">
+      <div class="flow5">
+        <a class="flow5-step" href="#detect">
+          <div class="flow5-num">STEP 1</div>
+          <div class="flow5-icon">🔎</div>
+          <div class="flow5-title">Detect<small>Notice the problem</small></div>
+          <div class="flow5-desc">Notice the anomaly — via heartbeat, or a direct call from another agent.</div>
+          <div class="flow5-go">Details →</div>
+        </a>
+        <div class="flow5-arrow">▶</div>
+        <a class="flow5-step" href="#investigate">
+          <div class="flow5-num">STEP 2</div>
+          <div class="flow5-icon">🔬</div>
+          <div class="flow5-title">Investigate<small>Classify it</small></div>
+          <div class="flow5-desc">Determine whether it's hardware, a known problem, or unknown.</div>
+          <div class="flow5-go">Details →</div>
+        </a>
+        <div class="flow5-arrow">▶</div>
+        <a class="flow5-step" href="#resolve">
+          <div class="flow5-num">STEP 3</div>
+          <div class="flow5-icon">🛠️</div>
+          <div class="flow5-title">Resolve<small>Fix it</small></div>
+          <div class="flow5-desc">Decide if it's allowed to act, using risk levels A0–A4, then handle it.</div>
+          <div class="flow5-go">Details →</div>
+        </a>
+        <div class="flow5-arrow">▶</div>
+        <a class="flow5-step" href="#verify">
+          <div class="flow5-num">STEP 4</div>
+          <div class="flow5-icon">✅</div>
+          <div class="flow5-title">Verify<small>Confirm it</small></div>
+          <div class="flow5-desc">Confirm with evidence that the system is back to its expected state.</div>
+          <div class="flow5-go">Details →</div>
+        </a>
+        <div class="flow5-arrow">▶</div>
+        <a class="flow5-step" href="#close-learn">
+          <div class="flow5-num">STEP 5</div>
+          <div class="flow5-icon">📘</div>
+          <div class="flow5-title">Close &amp; Learn<small>Report &amp; learn</small></div>
+          <div class="flow5-desc">Report back to the caller, and build a new Playbook if warranted.</div>
+          <div class="flow5-go">Details →</div>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. Detect -->
+  <div class="section-hd" id="detect">
+    <div class="section-icon teal">🔎</div>
+    <div>
+      <div class="section-title">3. Detect</div>
+      <div class="section-sub">How the problem is first noticed</div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">A. Wake-up Triggers</div>
+    <div class="card-body">
+      <div class="wake-grid">
+        <div class="wake-card">
+          <div class="wake-icon">💓</div>
+          <div>
+            <div class="wake-title">Heartbeat</div>
+            <div class="wake-desc">A near-zero-cost periodic scan that checks the Health Dashboard's latest snapshot on a regular cycle.</div>
+          </div>
+        </div>
+        <div class="wake-card">
+          <div class="wake-icon">📞</div>
+          <div>
+            <div class="wake-title">Direct Call</div>
+            <div class="wake-desc">Another agent, such as the Mission Agent, sends a recovery_request the moment a task step fails.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">B. How It Investigates</div>
+    <div class="card-body">
+      <p>It starts with the "cheapest" check and only digs deeper into the next stage when the previous stage turns up something suspicious. There are four stages, and it stops the moment the issue is resolved at any of them.</p>
+      <div class="diag-flow">
+        <div class="diag-step exit">
+          <div class="diag-num">💓</div>
+          <div class="diag-body">
+            <div class="diag-title">① Quick overall scan (heartbeat, near-zero cost)</div>
+            <div class="diag-desc">Just reads the latest health snapshot. If every item is normal, it ends immediately with no active checks at all — using almost no compute.</div>
+            <span class="diag-exit-tag">✅ Ends here if everything is normal</span>
+          </div>
+        </div>
+        <div class="diag-step">
+          <div class="diag-num">⛓️</div>
+          <div class="diag-body">
+            <div class="diag-title">② If something's wrong, check upstream → downstream in order</div>
+            <div class="diag-desc">Sort by priority with safety first, then walk the dependency chain from upstream to downstream. The first broken layer found is fixed as the root candidate (downstream symptoms are treated as collateral).</div>
+            <div class="chain-flow" style="margin-top:8px;">
+              <span class="chain-chip">Safety</span><span class="chain-arrow">→</span>
+              <span class="chain-chip">Device</span><span class="chain-arrow">→</span>
+              <span class="chain-chip">Driver</span><span class="chain-arrow">→</span>
+              <span class="chain-chip">ROS Communication</span><span class="chain-arrow">→</span>
+              <span class="chain-chip">Function</span>
+            </div>
+          </div>
+        </div>
+        <div class="diag-step">
+          <div class="diag-num">📖</div>
+          <div class="diag-body">
+            <div class="diag-title">③ If a matching Playbook exists, confirm with its diagnosis tree</div>
+            <div class="diag-desc">If a Playbook (a predetermined investigation method) matches the root candidate, follow its defined diagnosis tree (read-only checks only) to confirm and gather supporting evidence.</div>
+          </div>
+        </div>
+        <div class="diag-step final">
+          <div class="diag-num">🧠</div>
+          <div class="diag-body">
+            <div class="diag-title">④ If nothing matches, hand the evidence to the LLM (Investigator)</div>
+            <div class="diag-desc">Only when none of stages ①–③ can pin down the cause, the results gathered so far (what was checked, what was ruled out) are handed to the LLM as evidence, and it investigates freely.</div>
+          </div>
+        </div>
+      </div>
+      <div class="info-callout">ℹ️ Stop at the first layer that is actually broken. Don't chase downstream symptoms.</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">C. Where the Evidence Comes From</div>
+    <div class="card-body">
+      <div class="evi-list">
+        <div class="evi-item"><span class="evi-icon">📊</span><span>Health Dashboard / health snapshot (topic hz, logs, sensor status)</span></div>
+        <div class="evi-item"><span class="evi-icon">🤝</span><span>Handover information from other agents (e.g. "which step failed and what's already been checked")</span></div>
+        <div class="evi-item"><span class="evi-icon">🔬</span><span>Deeper investigation via read-only probes</span></div>
+        <div class="evi-item"><span class="evi-icon">👤</span><span>Checking with a human, when needed</span></div>
+      </div>
+
+      <div class="link-box">
+        <span class="lb-icon">🩺</span>
+        <span class="lb-text">The existing <strong>Health Dashboard</strong> (a three-tier summary + seven diagnostic domains, visualizing the whole robot's status in real time as 🟢🟡🔴) is Detect's primary evidence source.</span>
+        <a class="lb-link" href="../../report-pages/weekly-report/real-healty-dashboard/real-healty-dashboard-ja.html">View the Health Dashboard →</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. Investigate -->
+  <div class="section-hd" id="investigate">
+    <div class="section-icon blue">🔬</div>
+    <div>
+      <div class="section-title">4. Investigate</div>
+      <div class="section-sub">Sorting the problem into one of three broad cases</div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-body">
+      <div class="case-grid">
+        <div class="case-card hw">
+          <div class="case-icon">🔧</div>
+          <div class="case-title">Physical / Hardware Failure</div>
+          <div class="case-desc">A broken wire, worn-out motor, broken part, etc. Software alone can't fix it.</div>
+          <span class="case-tag">→ Human intervention (A4)</span>
+        </div>
+        <div class="case-card known">
+          <div class="case-icon">📖</div>
+          <div class="case-title">Known Problem</div>
+          <div class="case-desc">Matches a pattern seen before. Handled with deterministic diagnosis logic plus a Recovery Playbook.</div>
+          <span class="case-tag">→ Run the Playbook</span>
+        </div>
+        <div class="case-card unknown">
+          <div class="case-icon">🧠</div>
+          <div class="case-title">Unknown Problem</div>
+          <div class="case-desc">A new pattern that doesn't match any existing Playbook.</div>
+          <span class="case-tag">→ Hand off to the Investigator (LLM)</span>
+        </div>
+      </div>
+
+      <p class="card-h">What a Playbook Is (overview)</p>
+      <p>A reusable, predetermined "runbook" for a known problem. Only a failure whose diagnosis → evidence → recovery → verification can all be fully written out in advance can become a Playbook.</p>
+      <div class="pb-mini">
+        <span class="pb-mini-chip">🧭 Diagnosis</span><span class="pb-mini-arrow">→</span>
+        <span class="pb-mini-chip">📊 Evidence</span><span class="pb-mini-arrow">→</span>
+        <span class="pb-mini-chip">🛠️ Recovery</span><span class="pb-mini-arrow">→</span>
+        <span class="pb-mini-chip">✅ Verification</span>
+      </div>
+      <a class="jump-link" href="#playbook">See "Recovery Playbook" below for details ↓</a>
+    </div>
+  </div>
+
+  <!-- 5. Resolve -->
+  <div class="section-hd" id="resolve">
+    <div class="section-icon amber">🛠️</div>
+    <div>
+      <div class="section-title">5. Resolve</div>
+      <div class="section-sub">How far it is allowed to act on its own</div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-body">
+      <div class="tbl-wrap">
+        <table class="tbl risk-tbl">
+          <tr><th>Level</th><th>Who Acts</th><th>Kind of Action</th><th>Concrete Examples</th></tr>
+          <tr class="rt-a0"><td class="rt-lv">A0</td><td class="rt-who">🤖 Automatic (Recovery Agent)</td><td>Read-only</td><td>Checking topic hz / echo, graphs, logs, health, device lists</td></tr>
+          <tr class="rt-a1"><td class="rt-lv">A1</td><td class="rt-who">🤖 Automatic (Recovery Agent)</td><td>Software restart, no effect on actuators</td><td>Restarting perception / GICP nodes, Nav2 lifecycle reset, clearing the costmap, publishing initialpose</td></tr>
+          <tr class="rt-a2"><td class="rt-lv">A2</td><td class="rt-who">🤖 Automatic (Recovery Agent)</td><td>Software action that changes actuator state</td><td>Restarting the drive, resetting a BLVD alarm, DYNAMIXEL reboot, SO101 gateway reconnect / torque</td></tr>
+          <tr class="rt-a3"><td class="rt-lv">A3</td><td class="rt-who">🤖 Automatic (Recovery Agent, gated by R0)</td><td>Physically moves the robot</td><td>Backing out of a stuck position, moving to gather evidence</td></tr>
+          <tr class="rt-a4"><td class="rt-lv">A4</td><td class="rt-who">🧑 Human (operator) only</td><td>Physical action</td><td>Plugging/unplugging a cable, releasing an e-stop, clearing an obstacle</td></tr>
+        </table>
+      </div>
+      <div class="legend-row">
+        <span><span class="legend-dot" style="background:var(--green);"></span>Read-only, harmless</span>
+        <span><span class="legend-dot" style="background:var(--accent);"></span>Resolved automatically in software</span>
+        <span><span class="legend-dot" style="background:#ea580c;"></span>Robot physically moves</span>
+        <span><span class="legend-dot" style="background:var(--red);"></span>Requires a human hand</span>
+      </div>
+      <div class="rule-box">🔒 While the safety gate (R0) is blocking, A2 / A3 are categorically forbidden. <strong>A4 is always carried out by a human</strong> — the Recovery Agent itself can never execute it.</div>
+    </div>
+  </div>
+
+  <!-- 6. Verify -->
+  <div class="section-hd" id="verify">
+    <div class="section-icon green">✅</div>
+    <div>
+      <div class="section-title">6. Verify</div>
+      <div class="section-sub">Confirmed with evidence, not assumed fixed</div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-body">
+      <p>Recovery only counts as successful when <strong>evidence</strong> shows the system is back in its expected state.</p>
+      <div class="verify-grid">
+        <div class="verify-col">
+          <div class="vc-icon">📖</div>
+          <div class="vc-title">For Playbook-based recovery</div>
+          <div class="vc-desc">The verification condition is predefined inside the Playbook (e.g. a score reaching a threshold and staying stable for N seconds, drift below a threshold, etc.).</div>
+        </div>
+        <div class="verify-col">
+          <div class="vc-icon">🧠</div>
+          <div class="vc-title">For LLM (Investigator)-based recovery</div>
+          <div class="vc-desc">The Investigator itself also proposes how the result should be verified. A human reviews and confirms it's reasonable.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 7. Close & Learn -->
+  <div class="section-hd" id="close-learn">
+    <div class="section-icon purple">📘</div>
+    <div>
+      <div class="section-title">7. Close &amp; Learn</div>
+      <div class="section-sub">What happens after recovery</div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-body">
+      <div class="learn-list">
+        <div class="learn-item">
+          <div class="learn-num">1</div>
+          <div class="learn-body">
+            <div class="learn-text">📣 Report the result back to the agent that triggered Recovery.</div>
+            <div class="learn-example">Example: notify the Mission Agent that "localization loss recovered via PB-LOC-LOST, auto_navigation is available again."</div>
+          </div>
+        </div>
+        <div class="learn-item">
+          <div class="learn-num">2</div>
+          <div class="learn-body">
+            <div class="learn-text">🔁 The Mission Agent decides whether to resume / retry / re-plan.</div>
+            <div class="learn-example">Example: resume from the paused goto_pose step. If recovery failed, re-plan and pick a different route.</div>
+          </div>
+        </div>
+        <div class="learn-item">
+          <div class="learn-num">3</div>
+          <div class="learn-body">
+            <div class="learn-text">📝 Record the incident in the recovery log.</div>
+            <div class="learn-example">Example: log the incident ID, time of occurrence, root cause (PB-LOC-LOST), and time-to-recovery. Used for statistics on future similar failures.</div>
+          </div>
+        </div>
+        <div class="learn-item">
+          <div class="learn-num">4</div>
+          <div class="learn-body">
+            <div class="learn-text">🌱 If the LLM (Investigator) resolved a new pattern, consider — after review — whether it should become a new Playbook.</div>
+            <div class="learn-example">Example: the Investigator resolves an unfamiliar loose-wiring pattern → a human reviews it and registers it as a new Playbook "PB-XXX." From then on, Stage 3 can handle it automatically.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── SUPPORTING SECTIONS ── -->
+  <div class="sub-divider"><div class="sd-line"></div><div class="sd-label">Supporting</div><div class="sd-line"></div></div>
+
+  <!-- 8.1 Recovery Playbook -->
+  <div class="section-hd" id="playbook">
+    <div class="section-icon teal">📖</div>
+    <div>
+      <div class="section-title">Recovery Playbook</div>
+      <div class="section-sub">A predetermined runbook for a known failure</div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-body">
+      <p>The bar is simple: only a failure whose <strong>diagnosis logic, evidence-checking logic, recovery logic, and verification logic can all be written out in advance</strong> can be handled as a Playbook. A failure that can't be fully specified is out of scope and goes to the Investigator (LLM) instead.</p>
+      <div class="pb-anatomy">
+        <div class="pb-part diag"><div class="pb-icon">🧭</div><div class="pb-name">Diagnosis</div><div class="pb-desc">Walk a tree of read-only checks to pin down the root cause</div></div>
+        <div class="pb-part evid"><div class="pb-icon">📊</div><div class="pb-name">Evidence</div><div class="pb-desc">The data that justifies calling it the root cause</div></div>
+        <div class="pb-part fix"><div class="pb-icon">🛠️</div><div class="pb-name">Recovery</div><div class="pb-desc">Check preconditions, then execute the recovery steps</div></div>
+        <div class="pb-part verify"><div class="pb-icon">✅</div><div class="pb-name">Verification</div><div class="pb-desc">Confirm recovery with evidence (a health item / TF / a numeric value)</div></div>
+      </div>
+
+      <p class="card-h">The Three Types of "Recovery" Step</p>
+      <div class="recov-types">
+        <div class="recov-type"><span class="rt-tag">action</span><span>Software executes it automatically (process restart, lifecycle reset, publishing initialpose, etc.)</span></div>
+        <div class="recov-type"><span class="rt-tag">operator_request</span><span>Asks the on-site operator to perform a physical action (completion is still judged by software evidence)</span></div>
+        <div class="recov-type"><span class="rt-tag">wait_evidence</span><span>Waits for a piece of evidence to hold true (e.g. until the temperature drops below a threshold)</span></div>
+      </div>
+      <div class="pb-rule">🧩 How to extend it: a new failure that can be handled with existing probes/actions just needs one new YAML file added — no code changes. A new problem the Investigator figures out is added to the knowledge base as a new Playbook, after human review.</div>
+
+      <p class="card-h">What an Actual Playbook Looks Like (Schema)</p>
+      <p>A Playbook (YAML) is written as a combination of the fields below. The right column shows a real Playbook, <strong>PB-DRIVE-PROC-DOWN</strong> (the drive driver process has gone down), as a worked example.</p>
+      <div class="tbl-wrap">
+        <table class="tbl schema-tbl">
+          <tr><th>Field</th><th>Role</th><th>Example: PB-DRIVE-PROC-DOWN</th></tr>
+          <tr><td>id</td><td>Unique ID (shared across sim / real, starts with PB-)</td><td>PB-DRIVE-PROC-DOWN</td></tr>
+          <tr><td>trigger</td><td>Trigger condition (which health item reaching which state makes this a candidate)</td><td>drive_health stays FAULT / UNCERTAIN for 3 seconds</td></tr>
+          <tr><td>diagnosis</td><td>Diagnosis tree (runs only read-only probes, in sequence)</td><td>Check device connection → check the driver node is alive</td></tr>
+          <tr><td>preconditions</td><td>Conditions that must hold before recovery runs</td><td>Manual mode, zero command, chassis stationary</td></tr>
+          <tr><td>recovery</td><td>Recovery steps (a combination of action / operator_request / wait_evidence)</td><td>action: restart the process (risk: A2)</td></tr>
+          <tr><td>verify</td><td>Verification condition</td><td>drive_feedback returns to normal within 20 seconds</td></tr>
+          <tr><td>policy</td><td>Retry count, cooldown, how to handle chronic recurrence</td><td>Retry once, 120s cooldown, switch to human-only after 3 recurrences within an hour</td></tr>
+        </table>
+      </div>
+
+      <div class="pb-catalog">
+        <p style="font-size:12.5px;color:var(--text2);">There are currently <strong>19</strong> registered Playbooks, covering everything from safety (H1) to navigation functions (H6) (excerpt):</p>
+        <div class="pb-catalog-chips">
+          <span class="pb-catalog-chip">PB-SAFE-ESTOP-PRESSED</span>
+          <span class="pb-catalog-chip">PB-DRIVE-PROC-DOWN</span>
+          <span class="pb-catalog-chip">PB-LIDAR-STALE</span>
+          <span class="pb-catalog-chip">PB-NODE-DOWN</span>
+          <span class="pb-catalog-chip">PB-LOC-LOST</span>
+          <span class="pb-catalog-chip">PB-NAV-BLOCKED</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 8.2 Mission Agent × Recovery Agent -->
+  <div class="section-hd" id="coordination">
+    <div class="section-icon blue">🤝</div>
+    <div>
+      <div class="section-title">Mission Agent × Recovery Agent</div>
+      <div class="section-sub">They run independently and coordinate at only three boundaries</div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-body">
+      <p>The Mission Agent and the Recovery Agent run independently and in parallel by default. Even if there's a failure unrelated to the current task, the Mission keeps going while Recovery handles it in parallel.</p>
+      <div class="boundary-row">
+        <div class="boundary-item"><span class="boundary-num">① Safety boundary</span><span>If R0 is blocked, both stop.</span></div>
+        <div class="boundary-item"><span class="boundary-num">② Capability boundary</span><span>If a failure affects a capability the Mission's current or upcoming step needs, the Mission pauses at a step boundary (PAUSED_HEALTH).</span></div>
+        <div class="boundary-item"><span class="boundary-num">③ Resource boundary</span><span>If a Recovery action needs to use the base / arm / camera / lift, it first acquires a resource lock (waiting or requesting it be released if the Mission is using it).</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 8.3 Example -->
+  <div class="section-hd" id="example">
+    <div class="section-icon red">🧪</div>
+    <div>
+      <div class="section-title">Example: Localization Lost</div>
+      <div class="section-sub">A concrete walkthrough of the 5-step workflow</div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-body">
+      <div class="ex-track">
+        <div class="ex-step2">
+          <div class="ex-num2">🔎</div>
+          <div class="ex-body2">
+            <div class="ex-name2">Detect</div>
+            <div class="ex-desc2">The localization score drops below its threshold and is logged as an anomaly in the health snapshot. On the next heartbeat, the Recovery Agent wakes up automatically — no one called it.</div>
+          </div>
+        </div>
+        <div class="ex-step2">
+          <div class="ex-num2">🔬</div>
+          <div class="ex-body2">
+            <div class="ex-name2">Investigate</div>
+            <div class="ex-desc2">Upstream checks (point cloud, IMU/odom, TF chain) all come back normal. It's classified as a <strong>known problem</strong>, and the Playbook "PB-LOC-LOST" is confirmed as the candidate.</div>
+          </div>
+        </div>
+        <div class="ex-step2">
+          <div class="ex-num2">🛠️</div>
+          <div class="ex-body2">
+            <div class="ex-name2">Resolve</div>
+            <div class="ex-desc2">
+              <ul>
+                <li>① Cancel motion and confirm the chassis has stopped (A0)</li>
+                <li>② Run auto_initial_align for automatic initial pose alignment (A1)</li>
+                <li>③ If that fails, seed the pose from a semantic landmark (a shelf number, a marker) (A1)</li>
+                <li>④ If that still fails, ask the operator to set a 2D Pose Estimate in RViz (A4 — a human physical judgment call)</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+        <div class="ex-step2">
+          <div class="ex-num2">✅</div>
+          <div class="ex-body2">
+            <div class="ex-name2">Verify</div>
+            <div class="ex-desc2">Confirms with evidence that the localization score has reached its threshold and stayed stable for N seconds, drift while stationary is below the threshold, and there's no jump in pose.</div>
+          </div>
+        </div>
+        <div class="ex-step2">
+          <div class="ex-num2">📘</div>
+          <div class="ex-body2">
+            <div class="ex-name2">Close &amp; Learn</div>
+            <div class="ex-desc2">Reports "localization recovered" to the Mission Agent → the paused task resumes. Logged in the recovery log. This was resolved with an existing Playbook, so no new Playbook was needed.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="backlink-row">
+    <a class="backlink" href="../../others-nav.html">← Back to the other pages list</a>
+    <span class="status-note">design.md v1 / 2026-10-05 / Status: design draft, not yet implemented</span>
+  </div>
+
+</main>
+
+<footer>
+  <a href="../../others-nav.html">← Other pages</a> &nbsp;|&nbsp;
+  FY2026 Robot Harness System
+</footer>
+
+<div class="lightbox-overlay" id="lightbox">
+  <button class="lightbox-close" id="lightbox-close" aria-label="Close">✕</button>
+  <img id="lightbox-img" src="" alt="" />
+</div>
+
+<script>
+document.querySelectorAll('.nav-btn[data-nav]').forEach(btn => {
+  btn.addEventListener('click', e => {
+    e.stopPropagation();
+    const id = btn.dataset.nav;
+    const drop = document.getElementById('nav-' + id);
+    const isOpen = drop.classList.contains('open');
+    document.querySelectorAll('.nav-drop.open').forEach(d => d.classList.remove('open'));
+    if (!isOpen) { drop.classList.add('open'); }
+  });
+});
+document.addEventListener('click', () => {
+  document.querySelectorAll('.nav-drop.open').forEach(d => d.classList.remove('open'));
+});
+
+function openLightbox(imgEl) {
+  const overlay = document.getElementById('lightbox');
+  const img = document.getElementById('lightbox-img');
+  img.src = imgEl.src;
+  img.alt = imgEl.alt;
+  overlay.classList.add('open');
+}
+function closeLightbox() {
+  document.getElementById('lightbox').classList.remove('open');
+}
+document.getElementById('lightbox').addEventListener('click', e => {
+  if (e.target.id === 'lightbox') closeLightbox();
+});
+document.getElementById('lightbox-close').addEventListener('click', closeLightbox);
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeLightbox();
+});
+</script>
+</body>
+</html>

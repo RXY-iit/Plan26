@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>JEV Supervised Mission Agent 設計 | FY2026</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg:      #f8fafc;
+  --surface: #ffffff;
+  --surface2:#f1f5f9;
+  --border:  #e2e8f0;
+  --border2: #cbd5e1;
+  --accent:  #2563eb;
+  --accent-l:#eff6ff;
+  --accent-m:#bfdbfe;
+  --green:   #059669;
+  --green-l: #ecfdf5;
+  --amber:   #d97706;
+  --amber-l: #fffbeb;
+  --red:     #dc2626;
+  --red-l:   #fef2f2;
+  --purple:  #7c3aed;
+  --purple-l:#f5f3ff;
+  --teal:    #0d9488;
+  --teal-l:  #f0fdfa;
+  --text:    #0f172a;
+  --text2:   #334155;
+  --muted:   #64748b;
+  --mono:    'JetBrains Mono','Fira Code','Courier New',monospace;
+  --r: 12px;
+  --sh-sm: 0 1px 3px rgba(0,0,0,.06), 0 1px 2px rgba(0,0,0,.04);
+  --sh:    0 4px 16px rgba(0,0,0,.08);
+}
+html { scroll-behavior: smooth; }
+body {
+  font-family: 'Hiragino Kaku Gothic ProN','Hiragino Sans','Yu Gothic','Meiryo',-apple-system,sans-serif;
+  background: var(--bg); color: var(--text); line-height: 1.75;
+}
+
+/* ── NAV ── */
+nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 300;
+  height: 56px; background: rgba(255,255,255,.97);
+  backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center;
+}
+.nav-inner { max-width: 1200px; margin: 0 auto; width: 100%; padding: 0 28px; display: flex; align-items: center; gap: 2px; }
+.nav-logo { display: flex; align-items: center; gap: 8px; text-decoration: none; margin-right: 16px; flex-shrink: 0; }
+.nav-logo-icon { width: 30px; height: 30px; background: var(--text); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 15px; }
+.nav-logo-sep { font-size: 20px; color: var(--border2); font-weight: 300; }
+.nav-logo-text { font-size: 12px; color: var(--muted); font-weight: 600; }
+.nav-item { position: relative; }
+.nav-btn {
+  display: flex; align-items: center; gap: 4px;
+  font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .07em;
+  color: var(--muted); text-decoration: none; padding: 6px 11px; border-radius: 7px;
+  border: none; background: none; cursor: pointer; font-family: inherit;
+  transition: background .12s, color .12s; white-space: nowrap;
+}
+.nav-btn:hover { background: var(--surface2); color: var(--text); }
+.nav-caret { font-size: 8px; opacity: .5; transition: transform .15s; }
+.nav-item:hover .nav-caret { transform: rotate(180deg); }
+.nav-drop {
+  position: absolute; top: calc(100% + 8px); left: 50%; transform: translateX(-50%) translateY(-5px);
+  min-width: 240px; background: #fff; border: 1px solid var(--border); border-radius: 14px;
+  box-shadow: 0 12px 40px rgba(0,0,0,.11), 0 2px 8px rgba(0,0,0,.05);
+  padding: 8px; z-index: 999; opacity: 0; pointer-events: none; transition: opacity .15s, transform .15s;
+}
+.nav-drop.open { opacity: 1; pointer-events: auto; transform: translateX(-50%) translateY(0); }
+.nav-drop-link { display: flex; align-items: center; gap: 10px; text-decoration: none; padding: 9px 10px; border-radius: 9px; transition: background .1s; }
+.nav-drop-link:hover { background: var(--surface2); }
+.nav-dl-icon { font-size: 18px; flex-shrink: 0; }
+.nav-dl-name { font-size: 13px; font-weight: 600; color: var(--text); line-height: 1.3; }
+.nav-dl-sub { font-size: 11px; color: var(--muted); }
+.nav-drop-sep { height: 1px; background: var(--border); margin: 5px 6px; }
+.nav-right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.nav-badge-pill { font-size: 11px; font-weight: 700; background: var(--accent-l); color: var(--accent); border: 1px solid var(--accent-m); padding: 4px 12px; border-radius: 99px; white-space: nowrap; }
+
+/* ── HERO ── */
+.page-hero {
+  padding: 88px 24px 52px;
+  background: linear-gradient(135deg, #fff 0%, #eff6ff 55%, #f0fdfa 100%);
+  border-bottom: 1px solid var(--border); position: relative; overflow: hidden;
+}
+.page-hero::before {
+  content: ''; position: absolute; inset: 0;
+  background-image: linear-gradient(rgba(37,99,235,.04) 1px, transparent 1px), linear-gradient(90deg, rgba(37,99,235,.04) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+.hero-inner { max-width: 920px; margin: 0 auto; position: relative; }
+.hero-tag {
+  display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; letter-spacing: .06em;
+  color: var(--accent); background: var(--accent-l); border: 1px solid var(--accent-m);
+  padding: 3px 12px; border-radius: 99px; margin-bottom: 12px;
+}
+h1 { font-size: clamp(24px, 4.2vw, 36px); font-weight: 800; color: var(--text); margin-bottom: 8px; }
+.hero-desc { font-size: 15px; color: var(--muted); margin-bottom: 20px; max-width: 66ch; }
+.hero-badges { display: flex; gap: 10px; flex-wrap: wrap; }
+.hero-badge {
+  display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700;
+  padding: 5px 13px; border-radius: 8px; background: var(--surface); border: 1px solid var(--border); box-shadow: var(--sh-sm);
+}
+.hero-badge.teal { color: var(--teal); border-color: rgba(13,148,136,.25); background: var(--teal-l); }
+.hero-badge.muted { color: var(--muted); }
+
+/* ── MAIN ── */
+main { max-width: 920px; margin: 0 auto; padding: 44px 24px 100px; }
+.section-hd { display: flex; align-items: center; gap: 14px; margin: 52px 0 18px; }
+.section-hd:first-child { margin-top: 0; }
+.section-icon { width: 42px; height: 42px; border-radius: 12px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 20px; border: 1px solid var(--border); box-shadow: var(--sh-sm); }
+.section-icon.blue   { background: var(--accent-l); }
+.section-icon.amber  { background: var(--amber-l); }
+.section-icon.teal   { background: var(--teal-l); }
+.section-icon.purple { background: var(--purple-l); }
+.section-icon.green  { background: var(--green-l); }
+.section-title { font-size: 17px; font-weight: 800; color: var(--text); }
+.section-sub   { font-size: 12.5px; color: var(--muted); margin-top: 1px; }
+
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 22px 24px; margin-bottom: 14px; box-shadow: var(--sh-sm); }
+.card-title { font-size: 14.5px; font-weight: 700; color: var(--text); margin-bottom: 10px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.card-body { font-size: 13.5px; color: var(--text2); line-height: 1.85; }
+.card-body p { margin-bottom: 8px; }
+.card-body p:last-child { margin-bottom: 0; }
+code, .mono { font-family: var(--mono); }
+
+/* 設計原則 */
+.tenet-list { display: flex; flex-direction: column; gap: 9px; margin-top: 12px; }
+.tenet { display: flex; gap: 12px; align-items: flex-start; background: var(--surface2); border: 1px solid var(--border); border-radius: 9px; padding: 11px 15px; }
+.tenet-num { flex-shrink: 0; width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 11px; font-weight: 800; display: flex; align-items: center; justify-content: center; margin-top: 1px; }
+.tenet-text { font-size: 12.5px; color: var(--text2); line-height: 1.7; }
+
+/* なぜJEV：Before/After */
+.why-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
+.why-col { border-radius: 10px; padding: 16px 18px; border: 1.5px solid; }
+.why-col.before { background: var(--red-l); border-color: rgba(220,38,38,.2); }
+.why-col.after  { background: var(--green-l); border-color: rgba(5,150,105,.2); }
+.why-label { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 8px; }
+.why-col.before .why-label { color: var(--red); }
+.why-col.after .why-label { color: var(--green); }
+.why-col p { font-size: 12.5px; color: var(--text2); line-height: 1.75; }
+@media (max-width: 680px) { .why-grid { grid-template-columns: 1fr; } }
+
+.sep-arrow { text-align: center; font-size: 20px; color: var(--muted); margin: 6px 0; }
+
+/* パイプライン図 */
+.pipeline { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 16px; }
+.pipe-step {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  border: 1.5px solid var(--accent-m); background: var(--accent-l); border-radius: 10px;
+  padding: 10px 14px; min-width: 100px; text-align: center;
+}
+.pipe-step.future { border-color: var(--border2); background: var(--surface2); opacity: .75; border-style: dashed; }
+.pipe-step b { font-size: 12.5px; color: var(--text); font-family: var(--mono); }
+.pipe-step small { font-size: 10px; color: var(--muted); }
+.pipe-arrow { color: var(--muted); font-size: 14px; flex-shrink: 0; }
+
+/* Stage 詳細カード */
+.stage-card { border-radius: 12px; border: 1.5px solid; padding: 18px 20px; margin-top: 16px; }
+.stage-card.sc1 { background: var(--accent-l); border-color: var(--accent-m); }
+.stage-card.sc2 { background: var(--teal-l); border-color: rgba(13,148,136,.3); }
+.stage-card.sc3 { background: var(--purple-l); border-color: rgba(124,58,237,.3); }
+.stage-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+.stage-pill { font-family: var(--mono); font-weight: 800; font-size: 13px; padding: 3px 10px; border-radius: 6px; background: #fff; }
+.sc1 .stage-pill { color: var(--accent); } .sc2 .stage-pill { color: var(--teal); } .sc3 .stage-pill { color: var(--purple); }
+.stage-health { font-family: var(--mono); font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 4px; background: var(--surface2); color: var(--muted); border: 1px solid var(--border); margin-left: auto; }
+.stage-goal { font-size: 13px; color: var(--text2); line-height: 1.8; margin-bottom: 10px; }
+.stage-sub { font-size: 11.5px; font-weight: 800; color: var(--text); margin: 12px 0 6px; text-transform: uppercase; letter-spacing: .04em; }
+.stage-points { display: flex; flex-direction: column; gap: 5px; }
+.stage-point { font-size: 12px; color: var(--text2); display: flex; gap: 7px; }
+.stage-point::before { content: '·'; font-weight: 800; color: var(--muted); flex-shrink: 0; }
+.outcome-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.outcome-chip { font-family: var(--mono); font-size: 10.5px; font-weight: 700; padding: 3px 9px; border-radius: 5px; background: #fff; border: 1px solid var(--border2); color: var(--text2); }
+
+/* 実例ボックス */
+.case-box { margin-top: 16px; background: #fff; border: 1px dashed var(--border2); border-radius: 10px; padding: 14px 16px; }
+.case-title { font-size: 12px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 10px; }
+.case-quote { font-family: var(--mono); font-size: 12px; background: var(--surface2); padding: 8px 12px; border-radius: 6px; margin-bottom: 10px; color: var(--text); }
+.case-flow { display: flex; flex-direction: column; gap: 6px; }
+.case-row { font-size: 12.5px; color: var(--text2); display: flex; gap: 8px; }
+.case-row .case-num { flex-shrink: 0; width: 18px; height: 18px; border-radius: 50%; background: var(--purple); color: #fff; font-size: 10px; font-weight: 800; display: flex; align-items: center; justify-content: center; margin-top: 1px; }
+
+/* 実行フック */
+.hook-flow { display: flex; flex-direction: column; gap: 0; margin-top: 14px; }
+.hook-row { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px dashed var(--border); font-size: 12.5px; }
+.hook-row:last-child { border-bottom: none; }
+.hook-action { font-family: var(--mono); font-weight: 700; font-size: 11px; padding: 3px 9px; border-radius: 5px; background: var(--accent-l); color: var(--accent); border: 1px solid var(--accent-m); flex-shrink: 0; min-width: 190px; }
+.hook-desc { color: var(--text2); }
+
+.gap-note { margin-top: 14px; font-size: 12px; color: var(--amber); background: var(--amber-l); border: 1px solid rgba(217,119,6,.2); border-radius: 9px; padding: 10px 14px; }
+
+.backlink-row { margin: 48px 0 0; padding-top: 20px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+.backlink { font-size: 13px; font-weight: 700; color: var(--accent); text-decoration: none; }
+.backlink:hover { text-decoration: underline; }
+.status-note { font-size: 11.5px; color: var(--muted); font-family: var(--mono); }
+
+footer { background: var(--text); color: rgba(255,255,255,.5); text-align: center; padding: 24px; font-size: 12.5px; }
+footer a { color: rgba(255,255,255,.75); text-decoration: none; }
+
+@media (max-width: 640px) {
+  main { padding: 32px 16px 80px; }
+  .page-hero { padding: 80px 16px 40px; }
+  .stage-health { margin-left: 0; }
+}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-inner">
+    <a class="nav-logo" href="../../../plan-fy26.html">
+      <div class="nav-logo-icon">🧠</div>
+      <span class="nav-logo-sep">/</span>
+      <span class="nav-logo-text">FY26 Plan</span>
+    </a>
+    <div class="nav-item"><a class="nav-btn" href="../../../plan-fy26.html">ホームページ</a></div>
+    <div class="nav-item"><a class="nav-btn" href="../../../todo.html">進捗</a></div>
+    <div class="nav-item">
+      <button class="nav-btn" data-nav="vision">ビジョン <span class="nav-caret">▾</span></button>
+      <div class="nav-drop" id="nav-vision">
+        <a class="nav-drop-link" href="../../../demo.html">
+          <span class="nav-dl-icon">🎯</span>
+          <div><div class="nav-dl-name">デモ詳細</div><div class="nav-dl-sub">デモシナリオ・要件マップ</div></div>
+        </a>
+        <div class="nav-drop-sep"></div>
+        <a class="nav-drop-link" href="../../../disscussion/arm-demo-level123-ja.html">
+          <span class="nav-dl-icon">🦾</span>
+          <div><div class="nav-dl-name">マニピュレーション実証ロードマップ</div><div class="nav-dl-sub">アーム Demo Level 1-3 分類</div></div>
+        </a>
+        <a class="nav-drop-link" href="../../../disscussion/move-base-level123-ja.html">
+          <span class="nav-dl-icon">🤖</span>
+          <div><div class="nav-dl-name">ナビゲーション Level 1-3 分類</div><div class="nav-dl-sub">自律移動設計方針</div></div>
+        </a>
+      </div>
+    </div>
+    <div class="nav-item"><a class="nav-btn" href="../../others-nav.html">その他</a></div>
+    <div class="nav-right">
+      <span class="nav-badge-pill">🧩 Agent Design — 実装中</span>
+    </div>
+  </div>
+</nav>
+
+<div class="page-hero">
+  <div class="hero-inner">
+    <div class="hero-tag">🧩 Agent Design — JEV Supervised Mission Agent</div>
+    <h1>🧭 JEV Supervised Mission Agent 設計</h1>
+    <p class="hero-desc">JEV（Strengthen Agent）の役割は、ローカルパーサーの判定を「復唱」することではなく、確定的なコマンド解析とハードコードされた if/else では拾いきれない曖昧さを補うこと。自由文ではなく型付き質問に答えさせ、判断（JEV）と実行（code）を明確に分離する。</p>
+    <div class="hero-badges">
+      <span class="hero-badge teal">⚙️ 3 Stage 実装中</span>
+      <span class="hero-badge muted">command_parse → plan_review → step_supervision</span>
+    </div>
+  </div>
+</div>
+
+<main>
+
+  <!-- 1. 設計目標 -->
+  <div class="section-hd">
+    <div class="section-icon blue">🎯</div>
+    <div>
+      <div class="section-title">1. 設計目標</div>
+      <div class="section-sub">JEV にどこまで判断させ、どこから code が引き取るか</div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-body">
+      <div class="tenet-list">
+        <div class="tenet"><span class="tenet-num">1</span><span class="tenet-text">JEV の価値はローカルパーサーの結果を「復唱」することではなく、確定的パース＋ハードコード if/else の不足を補うこと。</span></div>
+        <div class="tenet"><span class="tenet-num">2</span><span class="tenet-text">各 stage の入力は「今の目標・判断すべきこと・選べる出力」を明示する。関係のないシステムフィールドは渡さない。</span></div>
+        <div class="tenet"><span class="tenet-num">3</span><span class="tenet-text">質問は階層化する：まずタスクの形（単発／連続）を判定し、次にサブタスク・依存関係・続行／停止／復旧を判断させる。</span></div>
+        <div class="tenet"><span class="tenet-num">4</span><span class="tenet-text">実行を伴わない stage は robot health のスナップショット不要（判断に影響する場合を除く）。</span></div>
+        <div class="tenet"><span class="tenet-num">5</span><span class="tenet-text">実行結果を伴う stage には具体的な skill の result / log / artifact / metrics を渡し、skill の種類ごとに異なる質問テンプレートを使う。</span></div>
+        <div class="tenet"><span class="tenet-num">6</span><span class="tenet-text">JEV は ROS / skill を直接実行できない。typed decision を出力するだけで、実行は MissionAgent / RecoveryAgent が担う。</span></div>
+        <div class="tenet"><span class="tenet-num">7</span><span class="tenet-text">安全ハードゲートは最後まで code が守る。JEV は続行・復旧・確認を提案できるが、safety BAD / E-stop を迂回することはできない。</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. なぜJEV -->
+  <div class="section-hd">
+    <div class="section-icon amber">💡</div>
+    <div>
+      <div class="section-title">2. なぜ JEV を使うのか</div>
+      <div class="section-sub">確定的パーサー＋if/else の限界と、型付き質問という解決策</div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-body">
+      <div class="why-grid">
+        <div class="why-col before">
+          <div class="why-label">✕ 確定的パーサー＋if/else だけだと…</div>
+          <p>自然言語の言い回しは無数にあり、未知の表現・複数タスクの依存関係・「成功とも失敗とも言えない」結果を、固定ルールだけでは判定しきれない。曖昧さを無理にルールへ押し込むと、ルールがどんどん複雑化し、壊れやすくなる。</p>
+        </div>
+        <div class="why-col after">
+          <div class="why-label">✓ JEV の型付き質問なら…</div>
+          <p>LLM に自由形式で判断させるのではなく、<span class="mono">choice / noul / score</span> という決まった形の質問に答えさせる。モデルの柔軟な判断力を活かしつつ、出力は常に予測可能・実行可能な形に収まる。</p>
+        </div>
+      </div>
+      <p style="margin-top:14px;"><strong>設計の軸は「判断（Decide）」と「実行（Execute）」の分離。</strong> JEV が書く自由文の理由はログ用に残すだけで、実行ロジックは typed answer（normalized な回答）だけを消費する。だから JEV の出力が多少冗長でも、ロボットの挙動は常に決まったコードパスを通る。</p>
+    </div>
+  </div>
+
+  <!-- 3. 現在の3 stage -->
+  <div class="section-hd">
+    <div class="section-icon teal">🧩</div>
+    <div>
+      <div class="section-title">3. 現在の 3 つの Stage</div>
+      <div class="section-sub">パイプライン全体のうち、現在優先実装されている部分</div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-body">
+      <p style="margin-bottom:4px;">推奨パイプライン全体（将来の拡張も含む）：</p>
+      <div class="pipeline">
+        <div class="pipe-step"><b>command_parse</b><small>コマンド解析</small></div>
+        <span class="pipe-arrow">→</span>
+        <div class="pipe-step"><b>plan_review</b><small>プラン審査</small></div>
+        <span class="pipe-arrow">→</span>
+        <div class="pipe-step future"><b>perception review</b><small>知覚タスクのみ</small></div>
+        <span class="pipe-arrow">→</span>
+        <div class="pipe-step"><b>step_supervision</b><small>実行監督</small></div>
+        <span class="pipe-arrow">→</span>
+        <div class="pipe-step future"><b>recovery_choice</b><small>未接続</small></div>
+        <span class="pipe-arrow">→</span>
+        <div class="pipe-step future"><b>final_assessment</b><small>未接続</small></div>
+      </div>
+
+      <!-- command_parse -->
+      <div class="stage-card sc1">
+        <div class="stage-head">
+          <span class="stage-pill">① command_parse</span>
+          <span class="stage-health">robot health 不要</span>
+        </div>
+        <div class="stage-goal">ユーザーの自然言語コマンドを、typed な task intent または順序付きの task graph に変換する。このステージではロボットを一切動かさない。</div>
+        <div class="stage-sub">判断すること</div>
+        <div class="stage-points">
+          <div class="stage-point">単発（single_step）か、連続タスク（ordered_sequence）か</div>
+          <div class="stage-point">連続なら何ステップあり、各ステップは何か</div>
+          <div class="stage-point">ステップ間の関係：独立 / 依存 / 条件付き / 後片付け</div>
+          <div class="stage-point">各ステップに対応する robot task type と、パラメータ（slot）が十分かどうか</div>
+        </div>
+        <div class="stage-sub">特徴</div>
+        <div class="stage-points">
+          <div class="stage-point">Classic（ローカル）パーサーの結果は参照しない — 比較は次の plan_review だけで行う</div>
+          <div class="stage-point">質問は階層化：妥当性 → コマンドの形 → 単発 / 連続それぞれの詳細、の順</div>
+        </div>
+        <div class="outcome-row">
+          <span class="outcome-chip">accepted</span><span class="outcome-chip">ask_human</span><span class="outcome-chip">ask_thinking_llm</span><span class="outcome-chip">unsupported</span>
+        </div>
+      </div>
+
+      <!-- plan_review -->
+      <div class="stage-card sc2">
+        <div class="stage-head">
+          <span class="stage-pill">② plan_review</span>
+          <span class="stage-health">robot health 不要</span>
+        </div>
+        <div class="stage-goal">command_parse の task graph を、実行可能な robot skill plan に変換し、それが忠実・完全・妥当かを判断する。<strong>JEV の plan と Classic の plan を比較できる唯一の stage。</strong></div>
+        <div class="stage-sub">判断すること</div>
+        <div class="stage-points">
+          <div class="stage-point">JEV plan / Classic plan は全サブゴールを網羅しているか</div>
+          <div class="stage-point">ステップの順序は正しいか、サポート済みの skill を使っているか</div>
+          <div class="stage-point">デフォルト値の補完は妥当か、人の確認が必要か</div>
+        </div>
+        <div class="stage-sub">出力 → 実行フック</div>
+        <div class="stage-points">
+          <div class="stage-point"><span class="mono">use_jev_plan</span> / <span class="mono">use_classic_plan</span> → そのまま実行</div>
+          <div class="stage-point"><span class="mono">ask_human</span> / <span class="mono">ask_thinking_llm</span> → 実行せず NEEDS_HUMAN へ</div>
+          <div class="stage-point"><span class="mono">reject</span> → 実行しない（terminal failure）</div>
+        </div>
+      </div>
+
+      <!-- step_supervision -->
+      <div class="stage-card sc3">
+        <div class="stage-head">
+          <span class="stage-pill">③ step_supervision</span>
+          <span class="stage-health">異常時のみ呼び出し</span>
+        </div>
+        <div class="stage-goal">各 robot skill のステップが終わるたび、または error / stall が起きた後に、続行・リトライ・復旧・人へ確認・停止のいずれかを判断する。</div>
+        <div class="stage-sub">原則</div>
+        <div class="stage-points">
+          <div class="stage-point">「安全に支障がない限り、できるだけ多くのタスクを完了する」が、失敗後に自動続行してよいという意味ではない</div>
+          <div class="stage-point">正常成功時は基本的に code 側の invariant check のみ。blocking JEV を呼ぶのは error / timeout / NEEDS_HUMAN / stall 等の異常時だけ</div>
+          <div class="stage-point">skill の種類ごと（detect_known_object / move_relative / goto_pose / set_pose / touch・grasp 等）に専用の質問テンプレートを用意</div>
+        </div>
+        <div class="outcome-row">
+          <span class="outcome-chip">continue_next_step</span><span class="outcome-chip">retry_same_step</span><span class="outcome-chip">call_recovery_agent</span><span class="outcome-chip">ask_human_continue_retry_stop</span><span class="outcome-chip">stop_failed</span>
+        </div>
+      </div>
+
+      <!-- 具体例 -->
+      <div class="case-box">
+        <div class="case-title">具体例で見る設計の狙い</div>
+        <div class="case-quote">"check red object and go back a little"（赤いものを確認して、少し後退して）</div>
+        <div class="case-flow">
+          <div class="case-row"><span class="case-num">1</span><span><strong>command_parse：</strong>「and」で繋がれた 2 つの独立サブゴールとして解析 — s1: <span class="mono">search_object_here</span>（red object）、s2: <span class="mono">move_relative</span>（back, 0.2m）</span></div>
+          <div class="case-row"><span class="case-num">2</span><span><strong>plan_review：</strong>両サブゴールを網羅した実行可能プランとして承認（use_jev_plan）</span></div>
+          <div class="case-row"><span class="case-num">3</span><span><strong>s1 の検出が失敗：</strong>step_supervision が <span class="mono">failure_category=target_not_found</span> と判定</span></div>
+          <div class="case-row"><span class="case-num">4</span><span>s1 の失敗は s1 自体を妨げるが、s2（後退）は connector が「and」なので依然として意味がある — ただし <strong>物理動作なので人に確認する</strong>：<span class="mono">ask_human_continue_retry_stop</span></span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. 実行フック -->
+  <div class="section-hd">
+    <div class="section-icon green">🔗</div>
+    <div>
+      <div class="section-title">4. 実行フックの原則</div>
+      <div class="section-sub">JEV の判断は、必ず実際の実行に繋がる</div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-body">
+      <p>JEV は typed decision を出すだけで、実行するのは MissionAgent（または RecoveryAgent）。<span class="mono">call_recovery_agent</span> の場合は次のように連携する。</p>
+      <div class="hook-flow">
+        <div class="hook-row"><span class="hook-action">step failed / NEEDS_HUMAN</span><span class="hook-desc">→ JEV step_supervision を呼ぶ</span></div>
+        <div class="hook-row"><span class="hook-action">continue_next_step</span><span class="hook-desc">→ MissionAgent が index を進めて次を実行</span></div>
+        <div class="hook-row"><span class="hook-action">call_recovery_agent</span><span class="hook-desc">→ /agent/recovery_request を発行 → /agent/recovery_response を待つ → 結果に応じて retry / continue / ask / stop</span></div>
+        <div class="hook-row"><span class="hook-action">ask_human_continue_retry_stop</span><span class="hook-desc">→ Dashboard 上の選択肢として人に提示</span></div>
+        <div class="hook-row"><span class="hook-action">stop_failed</span><span class="hook-desc">→ terminal failure として終了</span></div>
+      </div>
+      <div class="gap-note">⚠️ 現状の制約：RecoveryAgent は read-only v1。診断して助言は返すが、Playbook の復旧アクション（A1〜A3）自体はまだ実行しない。<span class="mono">/agent/recovery_response</span> が無い場合は、sim テストが止まらないよう旧来の localization / local planner recovery にフォールバックする。</div>
+    </div>
+  </div>
+
+  <div class="backlink-row">
+    <a class="backlink" href="../../others-nav.html">← その他ページ一覧へ戻る</a>
+    <span class="status-note">JEV Stage / Question Design Review ／ 更新：2026-10-06</span>
+  </div>
+
+</main>
+
+<footer>
+  <a href="../../others-nav.html">← その他ページ一覧</a> &nbsp;|&nbsp;
+  FY2026 Robot Harness System
+</footer>
+
+<script>
+document.querySelectorAll('.nav-btn[data-nav]').forEach(btn => {
+  btn.addEventListener('click', e => {
+    e.stopPropagation();
+    const id = btn.dataset.nav;
+    const drop = document.getElementById('nav-' + id);
+    const isOpen = drop.classList.contains('open');
+    document.querySelectorAll('.nav-drop.open').forEach(d => d.classList.remove('open'));
+    if (!isOpen) { drop.classList.add('open'); }
+  });
+});
+document.addEventListener('click', () => {
+  document.querySelectorAll('.nav-drop.open').forEach(d => d.classList.remove('open'));
+});
+</script>
+</body>
+</html>

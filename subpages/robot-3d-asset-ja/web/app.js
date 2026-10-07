@@ -4,7 +4,25 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 
 const localFile=location.protocol==='file:';
 function loadClassicScript(path){return new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=path;script.onload=()=>{script.remove();resolve()};script.onerror=()=>{script.remove();reject(new Error('ファイルを読み込めません：'+path))};document.head.append(script)})}
-async function readJSON(path){if(localFile){const value=window.robotAtlasPortable.json[path];if(value===undefined)throw new Error('同梱データがありません：'+path);return value}const response=await fetch('../'+path);if(!response.ok)throw new Error(path+' '+response.status);return response.json()}
+let portableDataPromise;
+function ensurePortableData(){
+ if(window.robotAtlasPortable)return Promise.resolve();
+ portableDataPromise??=loadClassicScript('portable/data.js');
+ return portableDataPromise;
+}
+async function readJSON(path){
+ if(localFile){
+  await ensurePortableData();
+  const value=window.robotAtlasPortable.json[path];if(value===undefined)throw new Error('同梱データがありません：'+path);return value
+ }
+ const response=await fetch('../'+path);
+ if(response.ok)return response.json();
+ if(response.status===404){
+  await ensurePortableData();
+  const value=window.robotAtlasPortable?.json[path];if(value!==undefined)return value
+ }
+ throw new Error(path+' '+response.status)
+}
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const groups={all:"すべて",base:"構造",mobility:"車輪",lift:"昇降",arm:"アーム",perception:"認識",electrical:"電装",cables:"配線"};
 const statusLabels={'operator-confirmed':"操作者が確認",measured:"実測記録",manufacturer:"メーカー資料",runtime:"運用パラメータ",'model-derived':"元のメッシュ",'photo-estimated':"写真による推定",conflict:"資料間の不一致",unknown:"未確認"};
