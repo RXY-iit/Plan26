@@ -1,0 +1,9 @@
+/* Only the offline banner and notice are additional to the production layout. */
+.snapshot-bar { display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 7px 14px; border-bottom: 1px solid var(--line); background: #edf2f8; font-size: 12px; }
+main.agent-workspace { height: calc(100dvh - 89px); }
+.snapshot-notice { position: fixed; bottom: 16px; right: 16px; z-index: 100; width: min(420px, calc(100vw - 32px)); padding: 12px; border: 1px solid var(--line); border-radius: 4px; background: white; box-shadow: 0 4px 16px #0002; }
+.snapshot-notice button { float: right; width: 32px; height: 32px; padding: 0; font-size: 20px; }
+.snapshot-notice pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 180px; overflow: auto; }
+.app-header { min-height: 56px; height: auto; flex-wrap: wrap; gap: 8px; }
+.top-nav { flex-wrap: wrap; }
+@media (max-width: 1199px) { main.agent-workspace { height: auto; } }

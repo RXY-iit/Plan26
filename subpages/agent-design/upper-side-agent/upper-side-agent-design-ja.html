@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Upper Side Agent 設計 | FY2026</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg:      #f8fafc;
+  --surface: #ffffff;
+  --surface2:#f1f5f9;
+  --border:  #e2e8f0;
+  --border2: #cbd5e1;
+  --accent:  #2563eb;
+  --accent-l:#eff6ff;
+  --accent-m:#bfdbfe;
+  --green:   #059669;
+  --green-l: #ecfdf5;
+  --amber:   #d97706;
+  --amber-l: #fffbeb;
+  --red:     #dc2626;
+  --red-l:   #fef2f2;
+  --purple:  #7c3aed;
+  --purple-l:#f5f3ff;
+  --teal:    #0d9488;
+  --teal-l:  #f0fdfa;
+  --text:    #0f172a;
+  --text2:   #334155;
+  --muted:   #64748b;
+  --mono:    'JetBrains Mono','Fira Code','Courier New',monospace;
+  --r: 12px;
+  --sh-sm: 0 1px 3px rgba(0,0,0,.06), 0 1px 2px rgba(0,0,0,.04);
+  --sh:    0 4px 16px rgba(0,0,0,.08);
+}
+html { scroll-behavior: smooth; }
+body {
+  font-family: 'Hiragino Kaku Gothic ProN','Hiragino Sans','Yu Gothic','Meiryo',-apple-system,sans-serif;
+  background: var(--bg); color: var(--text); line-height: 1.75;
+}
+
+/* ── NAV ── */
+nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 300;
+  height: 56px; background: rgba(255,255,255,.97);
+  backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center;
+}
+.nav-inner { max-width: 1200px; margin: 0 auto; width: 100%; padding: 0 28px; display: flex; align-items: center; gap: 2px; }
+.nav-logo { display: flex; align-items: center; gap: 8px; text-decoration: none; margin-right: 16px; flex-shrink: 0; }
+.nav-logo-icon { width: 30px; height: 30px; background: var(--text); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 15px; }
+.nav-logo-sep { font-size: 20px; color: var(--border2); font-weight: 300; }
+.nav-logo-text { font-size: 12px; color: var(--muted); font-weight: 600; }
+.nav-item { position: relative; }
+.nav-btn {
+  display: flex; align-items: center; gap: 4px;
+  font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .07em;
+  color: var(--muted); text-decoration: none; padding: 6px 11px; border-radius: 7px;
+  border: none; background: none; cursor: pointer; font-family: inherit;
+  transition: background .12s, color .12s; white-space: nowrap;
+}
+.nav-btn:hover { background: var(--surface2); color: var(--text); }
+.nav-caret { font-size: 8px; opacity: .5; transition: transform .15s; }
+.nav-item:hover .nav-caret { transform: rotate(180deg); }
+.nav-drop {
+  position: absolute; top: calc(100% + 8px); left: 50%; transform: translateX(-50%) translateY(-5px);
+  min-width: 240px; background: #fff; border: 1px solid var(--border); border-radius: 14px;
+  box-shadow: 0 12px 40px rgba(0,0,0,.11), 0 2px 8px rgba(0,0,0,.05);
+  padding: 8px; z-index: 999; opacity: 0; pointer-events: none; transition: opacity .15s, transform .15s;
+}
+.nav-drop.open { opacity: 1; pointer-events: auto; transform: translateX(-50%) translateY(0); }
+.nav-drop-link { display: flex; align-items: center; gap: 10px; text-decoration: none; padding: 9px 10px; border-radius: 9px; transition: background .1s; }
+.nav-drop-link:hover { background: var(--surface2); }
+.nav-dl-icon { font-size: 18px; flex-shrink: 0; }
+.nav-dl-name { font-size: 13px; font-weight: 600; color: var(--text); line-height: 1.3; }
+.nav-dl-sub { font-size: 11px; color: var(--muted); }
+.nav-drop-sep { height: 1px; background: var(--border); margin: 5px 6px; }
+.nav-right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.nav-badge-pill { font-size: 11px; font-weight: 700; background: var(--accent-l); color: var(--accent); border: 1px solid var(--accent-m); padding: 4px 12px; border-radius: 99px; white-space: nowrap; }
+
+/* ── HERO ── */
+.page-hero {
+  padding: 88px 24px 52px;
+  background: linear-gradient(135deg, #fff 0%, #eff6ff 55%, #f0fdfa 100%);
+  border-bottom: 1px solid var(--border); position: relative; overflow: hidden;
+}
+.page-hero::before {
+  content: ''; position: absolute; inset: 0;
+  background-image: linear-gradient(rgba(37,99,235,.04) 1px, transparent 1px), linear-gradient(90deg, rgba(37,99,235,.04) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+.hero-inner { max-width: 920px; margin: 0 auto; position: relative; }
+.hero-tag {
+  display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; letter-spacing: .06em;
+  color: var(--accent); background: var(--accent-l); border: 1px solid var(--accent-m);
+  padding: 3px 12px; border-radius: 99px; margin-bottom: 12px;
+}
+h1 { font-size: clamp(24px, 4.2vw, 36px); font-weight: 800; color: var(--text); margin-bottom: 8px; }
+.hero-desc { font-size: 15px; color: var(--muted); margin-bottom: 20px; max-width: 66ch; }
+.hero-badges { display: flex; gap: 10px; flex-wrap: wrap; }
+.hero-badge {
+  display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700;
+  padding: 5px 13px; border-radius: 8px; background: var(--surface); border: 1px solid var(--border); box-shadow: var(--sh-sm);
+}
+.hero-badge.teal { color: var(--teal); border-color: rgba(13,148,136,.25); background: var(--teal-l); }
+.hero-badge.muted { color: var(--muted); }
+
+/* ── MAIN ── */
+main { max-width: 920px; margin: 0 auto; padding: 44px 24px 100px; }
+.section-hd { display: flex; align-items: center; gap: 14px; margin: 52px 0 18px; }
+.section-hd:first-child { margin-top: 0; }
+.section-icon { width: 42px; height: 42px; border-radius: 12px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 20px; border: 1px solid var(--border); box-shadow: var(--sh-sm); }
+.section-icon.blue   { background: var(--accent-l); }
+.section-icon.amber  { background: var(--amber-l); }
+.section-icon.teal   { background: var(--teal-l); }
+.section-icon.purple { background: var(--purple-l); }
+.section-icon.green  { background: var(--green-l); }
+.section-title { font-size: 17px; font-weight: 800; color: var(--text); }
+.section-sub   { font-size: 12.5px; color: var(--muted); margin-top: 1px; }
+
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 22px 24px; margin-bottom: 14px; box-shadow: var(--sh-sm); }
+.card-title { font-size: 14.5px; font-weight: 700; color: var(--text); margin-bottom: 10px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.card-body { font-size: 13.5px; color: var(--text2); line-height: 1.85; }
+.card-body p { margin-bottom: 8px; }
+.card-body p:last-child { margin-bottom: 0; }
+code, .mono { font-family: var(--mono); }
+
+/* 設計原則 */
+.tenet-list { display: flex; flex-direction: column; gap: 9px; margin-top: 12px; }
+.tenet { display: flex; gap: 12px; align-items: flex-start; background: var(--surface2); border: 1px solid var(--border); border-radius: 9px; padding: 11px 15px; }
+.tenet-num { flex-shrink: 0; width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 11px; font-weight: 800; display: flex; align-items: center; justify-content: center; margin-top: 1px; }
+.tenet-text { font-size: 12.5px; color: var(--text2); line-height: 1.7; }
+
+/* なぜJEV：Before/After */
+.why-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
+.why-col { border-radius: 10px; padding: 16px 18px; border: 1.5px solid; }
+.why-col.before { background: var(--red-l); border-color: rgba(220,38,38,.2); }
+.why-col.after  { background: var(--green-l); border-color: rgba(5,150,105,.2); }
+.why-label { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 8px; }
+.why-col.before .why-label { color: var(--red); }
+.why-col.after .why-label { color: var(--green); }
+.why-col p { font-size: 12.5px; color: var(--text2); line-height: 1.75; }
+@media (max-width: 680px) { .why-grid { grid-template-columns: 1fr; } }
+
+.sep-arrow { text-align: center; font-size: 20px; color: var(--muted); margin: 6px 0; }
+
+/* パイプライン図 */
+.pipeline { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 16px; }
+.pipe-step {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  border: 1.5px solid var(--accent-m); background: var(--accent-l); border-radius: 10px;
+  padding: 10px 14px; min-width: 100px; text-align: center;
+}
+.pipe-step.future { border-color: var(--border2); background: var(--surface2); opacity: .75; border-style: dashed; }
+.pipe-step b { font-size: 12.5px; color: var(--text); font-family: var(--mono); }
+.pipe-step small { font-size: 10px; color: var(--muted); }
+.pipe-arrow { color: var(--muted); font-size: 14px; flex-shrink: 0; }
+
+/* Stage 詳細カード */
+.stage-card { border-radius: 12px; border: 1.5px solid; padding: 18px 20px; margin-top: 16px; }
+.stage-card.sc1 { background: var(--accent-l); border-color: var(--accent-m); }
+.stage-card.sc2 { background: var(--teal-l); border-color: rgba(13,148,136,.3); }
+.stage-card.sc3 { background: var(--purple-l); border-color: rgba(124,58,237,.3); }
+.stage-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+.stage-pill { font-family: var(--mono); font-weight: 800; font-size: 13px; padding: 3px 10px; border-radius: 6px; background: #fff; }
+.sc1 .stage-pill { color: var(--accent); } .sc2 .stage-pill { color: var(--teal); } .sc3 .stage-pill { color: var(--purple); }
+.stage-health { font-family: var(--mono); font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 4px; background: var(--surface2); color: var(--muted); border: 1px solid var(--border); margin-left: auto; }
+.stage-goal { font-size: 13px; color: var(--text2); line-height: 1.8; margin-bottom: 10px; }
+.stage-sub { font-size: 11.5px; font-weight: 800; color: var(--text); margin: 12px 0 6px; text-transform: uppercase; letter-spacing: .04em; }
+.stage-points { display: flex; flex-direction: column; gap: 5px; }
+.stage-point { font-size: 12px; color: var(--text2); display: flex; gap: 7px; }
+.stage-point::before { content: '·'; font-weight: 800; color: var(--muted); flex-shrink: 0; }
+.outcome-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.outcome-chip { font-family: var(--mono); font-size: 10.5px; font-weight: 700; padding: 3px 9px; border-radius: 5px; background: #fff; border: 1px solid var(--border2); color: var(--text2); }
+
+/* 実例ボックス */
+.case-box { margin-top: 16px; background: #fff; border: 1px dashed var(--border2); border-radius: 10px; padding: 14px 16px; }
+.case-title { font-size: 12px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 10px; }
+.case-quote { font-family: var(--mono); font-size: 12px; background: var(--surface2); padding: 8px 12px; border-radius: 6px; margin-bottom: 10px; color: var(--text); }
+.case-flow { display: flex; flex-direction: column; gap: 6px; }
+.case-row { font-size: 12.5px; color: var(--text2); display: flex; gap: 8px; }
+.case-row .case-num { flex-shrink: 0; width: 18px; height: 18px; border-radius: 50%; background: var(--purple); color: #fff; font-size: 10px; font-weight: 800; display: flex; align-items: center; justify-content: center; margin-top: 1px; }
+
+/* 実行フック */
+.hook-flow { display: flex; flex-direction: column; gap: 0; margin-top: 14px; }
+.hook-row { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px dashed var(--border); font-size: 12.5px; }
+.hook-row:last-child { border-bottom: none; }
+.hook-action { font-family: var(--mono); font-weight: 700; font-size: 11px; padding: 3px 9px; border-radius: 5px; background: var(--accent-l); color: var(--accent); border: 1px solid var(--accent-m); flex-shrink: 0; min-width: 190px; }
+.hook-desc { color: var(--text2); }
+
+.gap-note { margin-top: 14px; font-size: 12px; color: var(--amber); background: var(--amber-l); border: 1px solid rgba(217,119,6,.2); border-radius: 9px; padding: 10px 14px; }
+
+.backlink-row { margin: 48px 0 0; padding-top: 20px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+.backlink { font-size: 13px; font-weight: 700; color: var(--accent); text-decoration: none; }
+.backlink:hover { text-decoration: underline; }
+.status-note { font-size: 11.5px; color: var(--muted); font-family: var(--mono); }
+
+footer { background: var(--text); color: rgba(255,255,255,.5); text-align: center; padding: 24px; font-size: 12.5px; }
+footer a { color: rgba(255,255,255,.75); text-decoration: none; }
+
+@media (max-width: 640px) {
+  main { padding: 32px 16px 80px; }
+  .page-hero { padding: 80px 16px 40px; }
+  .stage-health { margin-left: 0; }
+}
+
+/* ===== 2026-10-12 追加コンポーネント ===== */
+.ag-m { --ac: var(--accent); --acl: var(--accent-l); --acb: var(--accent-m); }
+.ag-n { --ac: var(--teal);   --acl: var(--teal-l);   --acb: rgba(13,148,136,.3); }
+.ag-p { --ac: var(--purple); --acl: var(--purple-l); --acb: rgba(124,58,237,.3); }
+.ag-a { --ac: var(--amber);  --acl: var(--amber-l);  --acb: rgba(217,119,6,.3); }
+.ag-r { --ac: var(--red);    --acl: var(--red-l);    --acb: rgba(220,38,38,.25); }
+.ag-g { --ac: var(--green);  --acl: var(--green-l);  --acb: rgba(5,150,105,.3); }
+
+/* アーキテクチャ図 */
+.arch { display: flex; flex-direction: column; align-items: center; gap: 6px; margin-top: 6px; }
+.arch-row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; width: 100%; }
+.arch-box { border: 1.5px solid var(--acb, var(--border2)); background: var(--acl, var(--surface2)); border-radius: 10px; padding: 9px 14px; text-align: center; min-width: 150px; flex: 1 1 0; max-width: 250px; }
+.arch-box b { display: block; font-size: 13px; color: var(--ac, var(--text)); }
+.arch-box small { display: block; font-size: 10.5px; color: var(--muted); line-height: 1.5; }
+.arch-box.dashed { border-style: dashed; opacity: .8; }
+.arch-dm { display: inline-block; margin-top: 5px; font-family: var(--mono); font-size: 9.5px; font-weight: 700; color: #fff; background: var(--ac, var(--muted)); border-radius: 4px; padding: 1px 6px; }
+.arch-arrow { font-size: 12px; color: var(--muted); font-weight: 700; }
+.arch-arrow span { font-family: var(--mono); font-size: 10.5px; background: var(--surface2); border: 1px solid var(--border); border-radius: 5px; padding: 1px 7px; margin-left: 6px; font-weight: 600; }
+
+/* 横比較テーブル */
+.cmp-wrap { overflow-x: auto; margin-top: 4px; }
+.cmp-tbl { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 12.5px; min-width: 680px; }
+.cmp-tbl th, .cmp-tbl td { padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; text-align: left; line-height: 1.7; color: var(--text2); }
+.cmp-tbl thead th { font-size: 13px; font-weight: 800; border-bottom: 2px solid var(--acb, var(--border2)); color: var(--ac, var(--text)); background: var(--acl, var(--surface2)); }
+.cmp-tbl thead th:first-child { background: var(--surface); }
+.cmp-tbl tbody th { width: 120px; font-size: 11.5px; font-weight: 800; color: var(--muted); white-space: nowrap; }
+.cmp-tbl tr:last-child td, .cmp-tbl tr:last-child th { border-bottom: none; }
+.cmp-tbl ul { padding-left: 15px; }
+.cmp-tbl li { margin-bottom: 2px; }
+.cmp-tbl tr.hl td { background: #fcfcff; }
+
+/* Use Case グリッド */
+.uc-flow { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; font-size: 12px; color: var(--muted); }
+.uc-flow b { color: var(--text); font-size: 12px; border: 1px solid var(--border2); background: var(--surface); border-radius: 6px; padding: 3px 9px; }
+.uc-grid { display: grid; grid-template-columns: 112px repeat(3, 1fr); gap: 8px; }
+.uc-head { font-size: 13px; font-weight: 800; color: var(--ac); background: var(--acl); border: 1.5px solid var(--acb); border-radius: 9px; padding: 8px 12px; text-align: center; }
+.uc-rowlabel { display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 8px 4px; }
+.uc-rowlabel b { font-size: 13px; color: var(--text); }
+.uc-rowlabel small { font-size: 10.5px; color: var(--muted); line-height: 1.5; }
+.uc-num { width: 24px; height: 24px; border-radius: 50%; background: var(--text); color: #fff; font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center; margin-bottom: 4px; }
+.uc-cell { background: var(--surface); border: 1px solid var(--border); border-top: 3px solid var(--ac); border-radius: 9px; padding: 11px 12px; font-size: 12px; color: var(--text2); line-height: 1.65; }
+.uc-stage { font-family: var(--mono); font-size: 11px; font-weight: 800; color: var(--ac); background: var(--acl); border-radius: 5px; padding: 2px 7px; display: inline-block; margin-bottom: 7px; word-break: break-all; }
+.uc-k { font-size: 10px; font-weight: 800; color: var(--muted); letter-spacing: .05em; margin: 7px 0 2px; }
+.uc-k:first-of-type { margin-top: 0; }
+.qchips { display: flex; flex-wrap: wrap; gap: 4px; }
+.qchip { font-family: var(--mono); font-size: 10px; font-weight: 600; background: var(--surface2); border: 1px solid var(--border); border-radius: 4px; padding: 1px 6px; color: var(--text); }
+.qchip.out { background: var(--acl); border-color: var(--acb); color: var(--ac); }
+.uc-ex { margin-top: 8px; font-size: 11.5px; background: var(--surface2); border-radius: 6px; padding: 6px 8px; color: var(--text2); }
+.uc-ex::before { content: '例 '; font-weight: 800; color: var(--ac); }
+.uc-mobile-tag { display: none; }
+@media (max-width: 860px) {
+  .uc-grid { grid-template-columns: 1fr; }
+  .uc-head, .uc-corner { display: none; }
+  .uc-rowlabel { flex-direction: row; align-items: center; gap: 8px; margin-top: 10px; border-bottom: 2px solid var(--text); }
+  .uc-rowlabel .uc-num { margin: 0; }
+  .uc-mobile-tag { display: inline-block; font-size: 10.5px; font-weight: 800; color: var(--ac); margin-left: 6px; }
+}
+
+/* 設計特徴 */
+.feat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
+.feat { background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+.feat b { font-size: 13px; display: block; margin-bottom: 4px; color: var(--text); }
+.feat p { font-size: 12px; color: var(--text2); line-height: 1.7; }
+.sub-hd { font-size: 13px; font-weight: 800; color: var(--text); margin: 4px 0 10px; display: flex; align-items: center; gap: 8px; }
+.sub-hd::before { content: ''; width: 4px; height: 15px; border-radius: 2px; background: var(--accent); }
+
+.collab { display: flex; flex-direction: column; gap: 0; margin-top: 4px; }
+.collab-step { display: grid; grid-template-columns: 130px 1fr; gap: 12px; align-items: start; padding: 9px 0; border-bottom: 1px dashed var(--border); }
+.collab-step:last-child { border-bottom: none; }
+.collab-who { font-size: 11.5px; font-weight: 800; color: var(--ac); background: var(--acl); border: 1px solid var(--acb); border-radius: 6px; padding: 4px 8px; text-align: center; }
+.collab-what { font-size: 12.5px; color: var(--text2); line-height: 1.7; }
+@media (max-width: 600px) { .collab-step { grid-template-columns: 1fr; gap: 4px; } }
+.rule-list { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
+.rule { font-size: 12px; color: var(--text2); display: flex; gap: 8px; align-items: flex-start; }
+.rule::before { content: '✓'; color: var(--green); font-weight: 800; flex-shrink: 0; }
+.rule.no::before { content: '✕'; color: var(--red); }
+.ok-note { margin-top: 14px; font-size: 12px; color: var(--green); background: var(--green-l); border: 1px solid rgba(5,150,105,.2); border-radius: 9px; padding: 10px 14px; }
+
+/* ===== Robot Skill ページ ===== */
+.concept-tbl tbody th { width: 130px; }
+.lvl-tag { display: inline-block; font-family: var(--mono); font-size: 10px; font-weight: 800; padding: 1px 7px; border-radius: 4px; color: #fff; background: var(--ac); margin-bottom: 3px; }
+.hier { display: flex; flex-direction: column; gap: 4px; }
+.hier-node { border: 1.5px solid var(--acb); background: var(--acl); border-radius: 9px; padding: 8px 12px; font-size: 12.5px; color: var(--text2); }
+.hier-node b { color: var(--ac); font-family: var(--mono); margin-right: 6px; }
+.hier-l1 { margin-left: 0; } .hier-l2 { margin-left: 22px; } .hier-l3 { margin-left: 44px; } .hier-l4 { margin-left: 66px; }
+.hier-note { font-size: 10.5px; color: var(--muted); margin-left: 6px; }
+.side-box { border: 1px dashed var(--border2); border-radius: 9px; padding: 10px 12px; font-size: 12px; color: var(--text2); background: #fff; }
+.two-col { display: grid; grid-template-columns: 1.4fr 1fr; gap: 14px; }
+@media (max-width: 760px) { .two-col { grid-template-columns: 1fr; } .hier-l2 { margin-left: 12px; } .hier-l3 { margin-left: 24px; } .hier-l4 { margin-left: 36px; } }
+
+.legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 11.5px; color: var(--muted); margin-bottom: 12px; }
+.st { display: inline-flex; align-items: center; gap: 4px; font-size: 10.5px; font-weight: 700; white-space: nowrap; padding: 1px 7px; border-radius: 99px; border: 1px solid; }
+.st.reg { color: var(--green); background: var(--green-l); border-color: rgba(5,150,105,.3); }
+.st.ali { color: var(--accent); background: var(--accent-l); border-color: var(--accent-m); }
+.st.hold { color: var(--amber); background: var(--amber-l); border-color: rgba(217,119,6,.3); }
+.st.none { color: var(--muted); background: var(--surface2); border-color: var(--border2); }
+.cat-card { border: 1px solid var(--border); border-radius: 12px; background: var(--surface); margin-bottom: 12px; overflow: hidden; box-shadow: var(--sh-sm); }
+.cat-hd { display: flex; align-items: center; gap: 10px; padding: 10px 16px; background: var(--acl); border-bottom: 1px solid var(--acb); }
+.cat-hd b { font-size: 14px; color: var(--ac); }
+.cat-hd small { font-size: 11.5px; color: var(--muted); }
+.cat-hd .cnt { margin-left: auto; font-family: var(--mono); font-size: 11px; font-weight: 800; color: var(--ac); }
+.sk-tbl { width: 100%; border-collapse: collapse; font-size: 12px; }
+.sk-tbl th { font-size: 10.5px; color: var(--muted); font-weight: 800; text-align: left; padding: 6px 12px; background: var(--surface2); border-bottom: 1px solid var(--border); }
+.sk-tbl td { padding: 7px 12px; border-bottom: 1px solid var(--border); vertical-align: top; color: var(--text2); line-height: 1.6; }
+.sk-tbl tr:last-child td { border-bottom: none; }
+.sk-tbl td:first-child { font-family: var(--mono); font-weight: 700; color: var(--text); white-space: nowrap; font-size: 11.5px; }
+.sk-tbl .old { display: block; font-size: 10px; color: var(--muted); font-weight: 500; }
+.cat-wrap { overflow-x: auto; }
+.cat-wrap .sk-tbl { min-width: 640px; }
+
+.anat { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.anat-item { border-radius: 10px; border: 1.5px solid var(--acb); background: var(--acl); padding: 10px 12px; }
+.anat-item .ak { font-family: var(--mono); font-weight: 800; font-size: 12.5px; color: var(--ac); }
+.anat-item .aq { font-size: 11.5px; color: var(--text); font-weight: 700; margin: 3px 0 5px; }
+.anat-item .as { font-size: 10.5px; color: var(--muted); line-height: 1.55; }
+.anat-item .as code { font-size: 10px; background: #fff; border-radius: 3px; padding: 0 3px; }
+@media (max-width: 820px) { .anat { grid-template-columns: 1fr 1fr; } }
+
+.filter-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 14px; }
+.fbtn { font-family: inherit; font-size: 11.5px; font-weight: 700; padding: 5px 12px; border-radius: 99px; border: 1px solid var(--border2); background: var(--surface); color: var(--text2); cursor: pointer; }
+.fbtn.on { background: var(--text); color: #fff; border-color: var(--text); }
+.sk-cards { display: grid; align-items: start; grid-template-columns: repeat(auto-fill, minmax(410px, 1fr)); gap: 12px; }
+@media (max-width: 520px) { .sk-cards { grid-template-columns: 1fr; } }
+.skc { background: var(--surface); border: 1px solid var(--border); border-top: 3px solid var(--ac); border-radius: 11px; padding: 12px 14px; box-shadow: var(--sh-sm); }
+.skc-hd { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+.skc-name { font-family: var(--mono); font-weight: 800; font-size: 13.5px; color: var(--text); }
+.skc-alias { font-family: var(--mono); font-size: 10.5px; color: var(--ac); background: var(--acl); border-radius: 4px; padding: 0 6px; }
+.skc-risk { margin-left: auto; font-size: 10px; font-weight: 700; color: var(--muted); border: 1px solid var(--border); border-radius: 4px; padding: 0 6px; }
+.skc-row { display: grid; grid-template-columns: 92px 1fr; gap: 8px; padding: 5px 0; border-top: 1px dashed var(--border); font-size: 11.5px; color: var(--text2); line-height: 1.6; }
+.skc-k { font-size: 10px; font-weight: 800; letter-spacing: .02em; padding-top: 2px; }
+.skc-k.w { color: var(--accent); } .skc-k.h { color: var(--teal); } .skc-k.d { color: var(--purple); } .skc-k.e { color: var(--amber); } .skc-k.r { color: var(--red); }
+.skc code { font-size: 10.5px; background: var(--surface2); border-radius: 3px; padding: 0 4px; }
+.skc .q { display: block; margin-bottom: 2px; }
+.skc .q code { color: var(--purple); background: var(--purple-l); }
+.fail { display: block; margin-bottom: 2px; }
+.fail code:first-child { color: var(--red); background: var(--red-l); }
+.common-q { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 6px; margin-top: 8px; }
+.common-q div { font-size: 11.5px; color: var(--text2); background: var(--surface2); border: 1px solid var(--border); border-radius: 7px; padding: 6px 9px; }
+.common-q code { font-size: 10.5px; color: var(--purple); font-weight: 700; }
+
+/* ===== 2026-10-21 Lower / Upper ページ共通 ===== */
+.toc { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
+.toc a { font-size: 11.5px; font-weight: 700; text-decoration: none; color: var(--text2); background: var(--surface); border: 1px solid var(--border); border-radius: 99px; padding: 4px 11px; box-shadow: var(--sh-sm); }
+.toc a:hover { border-color: var(--accent-m); color: var(--accent); }
+.part-div { display: flex; align-items: center; gap: 14px; margin: 64px 0 6px; }
+.part-div .pl { flex: 1; height: 1px; background: var(--border2); }
+.part-div .pt { font-size: 12px; font-weight: 800; letter-spacing: .08em; color: var(--muted); background: var(--surface2); border: 1px solid var(--border); border-radius: 99px; padding: 4px 14px; white-space: nowrap; }
+.part-div + .section-hd { margin-top: 22px; }
+.section-hd { scroll-margin-top: 72px; }
+.pos-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.pos-col { border-radius: 11px; border: 1.5px solid var(--acb); background: var(--acl); padding: 14px 16px; }
+.pos-col.cur { box-shadow: 0 0 0 3px var(--acb); }
+.pos-col h4 { font-size: 14px; color: var(--ac); margin-bottom: 6px; display: flex; align-items: center; gap: 8px; }
+.pos-col h4 .here { font-size: 10px; font-weight: 800; color: #fff; background: var(--ac); border-radius: 4px; padding: 1px 7px; }
+.pos-col p { font-size: 12.5px; color: var(--text2); line-height: 1.7; }
+.pos-col a { color: var(--ac); font-weight: 700; font-size: 12px; text-decoration: none; }
+@media (max-width: 680px) { .pos-grid { grid-template-columns: 1fr; } }
+
+/* ===== Upper Side Agent ===== */
+.lv { display: inline-block; font-family: var(--mono); font-size: 10px; font-weight: 800; border-radius: 4px; padding: 1px 6px; white-space: nowrap; border: 1px solid; }
+.lv0 { color: #047857; background: #ecfdf5; border-color: #a7f3d0; }
+.lv1 { color: #1d4ed8; background: #eff6ff; border-color: #bfdbfe; }
+.lv1m { color: #1d4ed8; background: #fff; border-color: #93c5fd; border-style: dashed; }
+.lv2 { color: #b45309; background: #fffbeb; border-color: #fde68a; }
+.lv3 { color: #c2410c; background: #fff7ed; border-color: #fdba74; }
+.lv4 { color: #b91c1c; background: #fef2f2; border-color: #fecaca; }
+.risk-tbl { width: 100%; border-collapse: separate; border-spacing: 0 5px; font-size: 12.5px; }
+.risk-tbl th { font-size: 11px; color: var(--muted); text-align: left; padding: 2px 12px; font-weight: 800; }
+.risk-tbl td { padding: 9px 12px; color: var(--text2); line-height: 1.6; vertical-align: top; }
+.risk-tbl td:first-child { border-radius: 8px 0 0 8px; width: 74px; } .risk-tbl td:last-child { border-radius: 0 8px 8px 0; }
+.rt-a0 td { background: #ecfdf5; } .rt-a1 td { background: #eff6ff; } .rt-a1m td { background: #f8fbff; } .rt-a2 td { background: #fffbeb; } .rt-a3 td { background: #fff7ed; } .rt-a4 td { background: #fef2f2; }
+.perm3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+.perm3 div { border: 1px solid var(--border); border-radius: 9px; background: var(--surface); padding: 10px 12px; font-size: 12px; color: var(--text2); }
+.perm3 b { display: block; font-size: 12.5px; color: var(--text); margin-bottom: 3px; }
+@media (max-width: 680px) { .perm3 { grid-template-columns: 1fr; } }
+
+.lsflow { display: flex; align-items: stretch; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+.lsstep { flex: 1 1 0; min-width: 0; border: 1.5px solid var(--acb); background: var(--acl); border-radius: 10px; padding: 10px 11px; }
+.lsstep b { display: block; font-size: 12.5px; color: var(--ac); margin-bottom: 3px; }
+.lsstep span { font-size: 11px; color: var(--text2); line-height: 1.55; display: block; }
+.lsarr { align-self: center; color: var(--muted); font-weight: 800; }
+@media (max-width: 760px) { .lsflow { flex-direction: column; } .lsarr { transform: rotate(90deg); } }
+.loop-note { margin-top: 8px; font-size: 11.5px; color: var(--muted); text-align: right; }
+.placeholder { margin-top: 14px; border: 2px dashed var(--border2); border-radius: 12px; padding: 22px; text-align: center; color: var(--muted); font-size: 12.5px; background: repeating-linear-gradient(45deg, #fff, #fff 10px, #f8fafc 10px, #f8fafc 20px); }
+.placeholder b { display: block; font-size: 13.5px; color: var(--text2); margin-bottom: 4px; }
+
+.where-tbl td:first-child { white-space: nowrap; font-weight: 700; color: var(--text); }
+.where-tbl code { font-size: 10.5px; background: var(--surface2); border: 1px solid var(--border); border-radius: 3px; padding: 0 4px; margin: 1px 0; display: inline-block; }
+.verdicts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.verdict { font-family: var(--mono); font-size: 11px; font-weight: 700; border-radius: 6px; padding: 3px 10px; border: 1px solid; }
+.verdict.ok { color: var(--green); background: var(--green-l); border-color: rgba(5,150,105,.3); }
+.verdict.more { color: var(--amber); background: var(--amber-l); border-color: rgba(217,119,6,.3); }
+.verdict.hum { color: var(--red); background: var(--red-l); border-color: rgba(220,38,38,.25); }
+
+.map5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 6px; }
+.map5 .m { border-radius: 9px; padding: 8px 10px; font-size: 11px; color: var(--text2); background: var(--surface2); border: 1px solid var(--border); }
+.map5 .m b { display: block; font-size: 12px; color: var(--text); }
+.map5 .m.hl { background: var(--purple-l); border: 1.5px solid rgba(124,58,237,.35); }
+.map5 .m.hl b { color: var(--purple); }
+@media (max-width: 720px) { .map5 { grid-template-columns: 1fr 1fr; } }
+
+.ov-tbl td:first-child { font-family: var(--mono); font-weight: 800; color: var(--text); white-space: nowrap; }
+.ov-tbl tr.star td { background: #faf5ff; }
+.ov-tbl tr.star td:first-child::after { content: ' ★'; color: var(--purple); }
+
+.case { border: 1px solid var(--border); border-radius: 14px; background: var(--surface); box-shadow: var(--sh-sm); margin-bottom: 18px; overflow: hidden; }
+.case-hd { padding: 16px 20px; background: linear-gradient(135deg, #faf5ff, #fff); border-bottom: 1px solid var(--border); }
+.case-id { font-family: var(--mono); font-size: 12px; font-weight: 800; color: #fff; background: var(--purple); border-radius: 5px; padding: 2px 8px; margin-right: 8px; }
+.case-name { font-size: 15.5px; font-weight: 800; color: var(--text); }
+.case-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.case-meta span { font-size: 11px; font-weight: 700; color: var(--text2); background: #fff; border: 1px solid var(--border); border-radius: 99px; padding: 2px 10px; }
+.case-body { padding: 16px 20px; }
+.why-pb { font-size: 12.5px; color: var(--text2); background: var(--amber-l); border: 1px solid rgba(217,119,6,.2); border-radius: 9px; padding: 9px 12px; margin-bottom: 14px; }
+.why-pb b { color: var(--amber); }
+.heat { display: grid; grid-template-columns: 96px repeat(6, 1fr); gap: 3px; font-size: 10.5px; margin-bottom: 14px; max-width: 520px; }
+.heat .hh { text-align: center; font-family: var(--mono); font-weight: 800; color: var(--muted); }
+.heat .hr { font-weight: 800; color: var(--text2); display: flex; align-items: center; }
+.heat .hc { height: 20px; border-radius: 4px; background: var(--surface2); border: 1px solid var(--border); }
+.heat .on0 { background: #6ee7b7; border-color: #34d399; } .heat .on1 { background: #93c5fd; border-color: #60a5fa; } .heat .on1m { background: repeating-linear-gradient(45deg,#bfdbfe,#bfdbfe 4px,#fff 4px,#fff 8px); border-color: #93c5fd; }
+.heat .on2 { background: #fcd34d; border-color: #f59e0b; } .heat .on3 { background: #fdba74; border-color: #f97316; } .heat .on4 { background: #fca5a5; border-color: #ef4444; }
+.phase { margin-bottom: 12px; }
+.phase-hd { font-size: 11.5px; font-weight: 800; letter-spacing: .05em; margin-bottom: 6px; display: flex; align-items: center; gap: 8px; }
+.phase-hd::before { content: ''; width: 10px; height: 10px; border-radius: 3px; background: var(--ac); }
+.tl { border-left: 2px solid var(--acb); margin-left: 4px; padding-left: 14px; display: flex; flex-direction: column; gap: 7px; }
+.tl-it { position: relative; font-size: 12.3px; color: var(--text2); line-height: 1.65; }
+.tl-it::before { content: ''; position: absolute; left: -20px; top: 6px; width: 10px; height: 10px; border-radius: 50%; background: #fff; border: 2px solid var(--ac); }
+.tl-it .sid { font-family: var(--mono); font-weight: 800; font-size: 11px; color: var(--ac); margin-right: 6px; }
+.tl-it .lv { margin-left: 4px; }
+.tl-it .src { font-size: 11px; color: var(--muted); }
+.res-tbl { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 4px; }
+.res-tbl td, .res-tbl th { border-bottom: 1px solid var(--border); padding: 6px 8px; text-align: left; vertical-align: top; color: var(--text2); }
+.res-tbl th { font-size: 10.5px; color: var(--muted); }
+.res-tbl td:first-child { font-family: var(--mono); font-size: 11px; white-space: nowrap; }
+.lesson { margin-top: 12px; background: var(--purple-l); border: 1px solid rgba(124,58,237,.25); border-radius: 9px; padding: 10px 13px; font-size: 12.5px; color: var(--text2); }
+.lesson b { color: var(--purple); }
+.case-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+@media (max-width: 760px) { .case-cols { grid-template-columns: 1fr; } }
+
+
+.benefit-card { border: 1.5px solid rgba(124,58,237,.3); background: linear-gradient(135deg,#faf5ff 0%,#fff 60%); }
+.benefit-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px,1fr)); gap: 10px; }
+.benefit { background: #fff; border: 1px solid var(--border); border-left: 4px solid var(--ac); border-radius: 10px; padding: 11px 14px; }
+.benefit b { display: block; font-size: 13px; color: var(--text); margin-bottom: 4px; }
+.benefit p { font-size: 12px; color: var(--text2); line-height: 1.7; }
+.benefit .ref { display: inline-block; margin-top: 5px; font-family: var(--mono); font-size: 10px; font-weight: 700; color: var(--ac); background: var(--acl); border-radius: 4px; padding: 0 6px; }
+.sum-tbl td:nth-child(3) { color: var(--text); font-weight: 600; }
+.sum-tbl td:first-child { font-family: var(--mono); font-weight: 800; color: var(--purple); white-space: nowrap; }
+.concl { margin-top: 16px; border-radius: 12px; padding: 16px 18px; background: var(--text); color: #e2e8f0; }
+.concl h4 { font-size: 14px; color: #fff; margin-bottom: 8px; }
+.concl p { font-size: 12.8px; line-height: 1.85; margin-bottom: 8px; }
+.concl p:last-child { margin-bottom: 0; }
+.concl strong { color: #c4b5fd; }
+.layer-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+.layer-pair div { border-radius: 9px; padding: 10px 12px; font-size: 12px; line-height: 1.7; }
+.layer-pair .lo { background: rgba(13,148,136,.18); border: 1px solid rgba(94,234,212,.35); }
+.layer-pair .up { background: rgba(124,58,237,.22); border: 1px solid rgba(196,181,253,.35); }
+.layer-pair b { display: block; color: #fff; font-size: 12.5px; margin-bottom: 3px; }
+@media (max-width: 680px) { .layer-pair { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-inner">
+    <a class="nav-logo" href="../../../plan-fy26.html">
+      <div class="nav-logo-icon">🧠</div>
+      <span class="nav-logo-sep">/</span>
+      <span class="nav-logo-text">FY26 Plan</span>
+    </a>
+    <div class="nav-item"><a class="nav-btn" href="../../../plan-fy26.html">ホームページ</a></div>
+    <div class="nav-item"><a class="nav-btn" href="../../../todo.html">進捗</a></div>
+    <div class="nav-item">
+      <button class="nav-btn" data-nav="vision">ビジョン <span class="nav-caret">▾</span></button>
+      <div class="nav-drop" id="nav-vision">
+        <a class="nav-drop-link" href="../../../demo.html">
+          <span class="nav-dl-icon">🎯</span>
+          <div><div class="nav-dl-name">デモ詳細</div><div class="nav-dl-sub">デモシナリオ・要件マップ</div></div>
+        </a>
+        <div class="nav-drop-sep"></div>
+        <a class="nav-drop-link" href="../../../disscussion/arm-demo-level123-ja.html">
+          <span class="nav-dl-icon">🦾</span>
+          <div><div class="nav-dl-name">マニピュレーション実証ロードマップ</div><div class="nav-dl-sub">アーム Demo Level 1-3 分類</div></div>
+        </a>
+        <a class="nav-drop-link" href="../../../disscussion/move-base-level123-ja.html">
+          <span class="nav-dl-icon">🤖</span>
+          <div><div class="nav-dl-name">ナビゲーション Level 1-3 分類</div><div class="nav-dl-sub">自律移動設計方針</div></div>
+        </a>
+      </div>
+    </div>
+    <div class="nav-item"><a class="nav-btn" href="../../others-nav.html">その他</a></div>
+    <div class="nav-right">
+      <span class="nav-badge-pill">🧩 Agent Design — Upper Side</span>
+    </div>
+  </div>
+</nav>
+
+<div class="page-hero">
+  <div class="hero-inner">
+    <div class="hero-tag">🧩 Agent Design — Upper Side Agent</div>
+    <h1>🧠 Upper Side Agent 設計</h1>
+    <p class="hero-desc">Codex・Claude などの十分に賢い汎用 Agent を、そのまま上位層に置く。特定タイプの Task には Agent Skill を用意してロボット向けの手順・知識・規則を与え、実行と検証は Lower Side Agent が担う。既存の Agent システムの賢さを、具体的なロボットの上で安定して使うための設計。</p>
+    <div class="hero-badges">
+      <span class="hero-badge teal">💡 構想・設計稿</span>
+      <span class="hero-badge muted">Agent Skill × 2：long_running_task / recovery_investigation</span>
+      <span class="hero-badge muted">調査事例 13 件（2026-10-20〜21 シミュレーション）</span>
+    </div>
+  </div>
+</div>
+
+<main>
+
+  <div class="card">
+    <div class="card-title">🧭 2 層構成の中での位置づけ</div>
+    <div class="pos-grid">
+      <div class="pos-col ag-p cur"><h4>🧠 Upper Side Agent <span class="here">このページ</span></h4><p>Codex / Claude 等の汎用 Agent ＋ Agent Skill。ユーザーとの対話、長期タスクの分解・監督、未知障害の調査・修正提案を担う。</p></div>
+      <div class="pos-col ag-n"><h4>⚙️ Lower Side Agent</h4><p>Mission / Navigation / Perception / Arm Agent と Robot Skill。上位から渡された Mission を有界・検証可能な実行に変える。</p><a href="../lower-side-agent/lower-side-agent-design-ja.html">Lower Side Agent 設計へ →</a></div>
+    </div>
+    <div class="toc" style="margin-top:14px">
+      <a href="#arch">1. 全体アーキテクチャ</a><a href="#skills">2. Agent Skill</a><a href="#lrt">3. Long Running Task</a><a href="#ri">4. Recovery Investigation</a><a href="#cases">5. 調査事例</a>
+    </div>
+  </div>
+
+  <!-- 1 -->
+  <div class="section-hd" id="arch">
+    <div class="section-icon blue">🏗️</div>
+    <div>
+      <div class="section-title">1. 全体アーキテクチャ</div>
+      <div class="section-sub">賢い汎用 Agent × ロボット側の安定した受け皿</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">🔁 2 つの呼び出し方向</div>
+    <div class="arch">
+      <div class="arch-row"><div class="arch-box"><b>Human（User）</b><small>長い指示・質問・承認</small></div></div>
+      <div class="arch-arrow">↕ <span>対話・報告</span></div>
+      <div class="arch-row">
+        <div class="arch-box ag-p" style="max-width:560px"><b>Upper Side Agent（Codex CLI / SDK・Claude Agent SDK など）</b><small>プロジェクトを読む・コードを分析する・ファイルを編集する・テストを実行する</small><span class="arch-dm">Agent Skill: long_running_task · recovery_investigation</span></div>
+      </div>
+      <div class="arch-row" style="max-width:640px;gap:24px">
+        <div class="arch-arrow" style="flex:1;text-align:center">↓ <span>① Mission 提出・状態・取消</span></div>
+        <div class="arch-arrow" style="flex:1;text-align:center">↑ <span>② 未知障害で調査を依頼</span></div>
+      </div>
+      <div class="arch-row">
+        <div class="arch-box ag-n"><b>Mission Agent</b><small>TaskGraph 編成・依存・人の確認</small></div>
+        <div class="arch-box ag-n"><b>Navigation / Perception / Arm</b><small>領域 Task → Robot Skill</small></div>
+        <div class="arch-box ag-r"><b>Recovery Agent ＋ Health</b><small>既知障害は PB、未知は上位へ</small></div>
+      </div>
+      <div class="arch-arrow">↓ <span>Step = Robot Skill 呼び出し</span></div>
+      <div class="arch-row"><div class="arch-box ag-g" style="max-width:520px"><b>ローカル作業空間 ／ ロボット</b><small>ROS 2 · Python · GitHub Repo · テスト環境 · Isaac Sim / 実機</small></div></div>
+    </div>
+    <div class="cmp-wrap" style="margin-top:16px">
+      <table class="cmp-tbl">
+        <thead><tr><th></th><th class="ag-p">🧠 Upper Side Agent</th><th class="ag-n">⚙️ Lower Side Agent</th></tr></thead>
+        <tbody>
+          <tr><th>得意なこと</th><td>曖昧な長い指示の理解、層をまたぐの証拠集め、仮説と実験の設計、コード修正</td><td>有界な実行、安全ゲート、完了証拠の判定、取消・依存の管理</td></tr>
+          <tr><th>判断の範囲</th><td>どの Mission を出すか、何を調べるか、何をユーザーに伝えるか</td><td>どう実行するか、成功したか、続行・復旧・停止か</td></tr>
+          <tr><th>やらないこと</th><td>運動インタフェースを作り直す、PB の検証を飛ばして RESOLVED にする、Skill テキストで権限を上げる</td><td>長期目標の解釈、未知障害の根因調査、コード修正</td></tr>
+          <tr><th>入れ替え</th><td>Codex / Claude 等、より賢い Agent に差し替え可能</td><td>ロボット固有。上位が変わっても同じ契約で動く</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">🔌 起動方式（プログラムから呼ぶ場合）</div>
+    <div class="arch">
+      <div class="arch-row"><div class="arch-box" style="max-width:520px"><b>Python / Robot Agent / Scheduler</b><small>定時トリガー・イベントトリガー・タスク割り当て（例：Recovery が未知障害を検知）</small></div></div>
+      <div class="arch-arrow">↓ <span>subprocess / SDK</span></div>
+      <div class="arch-row"><div class="arch-box ag-m" style="max-width:520px"><b>Codex CLI / Codex SDK（Claude Agent SDK も同様）</b><small>プロジェクトを読む・コードを分析する・ファイルを編集する・テストを実行する</small></div></div>
+      <div class="arch-arrow">↓</div>
+      <div class="arch-row"><div class="arch-box" style="max-width:520px"><b>ローカル作業空間</b><small>ROS 2 / Python / GitHub Repo / テスト環境</small></div></div>
+    </div>
+    <div class="feat-grid" style="margin-top:14px">
+      <div class="feat"><b>♻️ 既存の賢い Agent を活用</b><p>推論・コード理解・ツール操作は汎用 Agent に任せ、ロボット専用の大きな推論器を作らない。</p></div>
+      <div class="feat"><b>📘 Agent Skill で安定化</b><p>Task のタイプごとに、どこを見るか・何を守るか・どう報告するかを SKILL.md として与える。</p></div>
+      <div class="feat"><b>🛡️ 最終責任は Lower 側</b><p>復旧の確認は Recovery、任務の続行は Mission が決める。上位は提案・依頼・報告まで。</p></div>
+      <div class="feat"><b>🔐 権限は自動で上がらない</b><p>「読む」「実験する」「修正・デプロイする」は別の権限。Agent Skill の文章で昇格しない。</p></div>
+    </div>
+  </div>
+
+  <!-- 2 -->
+  <div class="section-hd" id="skills">
+    <div class="section-icon purple">📘</div>
+    <div>
+      <div class="section-title">2. Agent Skill：上位 Agent をロボットに適応させる</div>
+      <div class="section-sub">Robot Skill ではなく、再利用できる知識・作業手順パッケージ（実装予定の契約）</div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="cmp-wrap">
+      <table class="cmp-tbl">
+        <thead><tr><th></th><th class="ag-m">🗓️ long_running_task</th><th class="ag-r">🔍 recovery_investigation</th></tr></thead>
+        <tbody>
+          <tr><th>目的</th><td>ユーザーの長い指示を、Mission Agent が安定して理解・実行できる小さな Mission に分け、進捗を見ながら管理する</td><td>Playbook で説明できない未知の問題が出たとき、証拠を集めて原因を絞り込み、修正と検証を提案する</td></tr>
+          <tr><th>Upper に与える知識</th><td>Task 目録、対応コマンド、依存・条件の語義、進捗とユーザー報告の規則</td><td>incident からログ・健康・ソース・設定を辿る方法、事実と仮説の分離、最小実験・リスク・修正検証のテンプレート</td></tr>
+          <tr><th>依存する Lower 側インタフェース</th><td>Mission の提出・状態・取消・人の選択；安定した mission_id；SATISFIED / PARTIAL / UNMET；冪等な提出</td><td>必要な分だけ取る証拠ツール、審査できる action proposal、既存 Skill / PB による実行と証拠検証、独立した保守用作業空間</td></tr>
+          <tr><th>終了条件</th><td>ユーザー目標の検証完了・取消・予算切れ・人へ移管。<strong>DONE だけで成功と判断しない</strong></td><td><span class="mono">explained</span> / <span class="mono">needs_more_evidence</span> / <span class="mono">needs_human</span>。復旧と任務続行の確認は Lower 側</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 3 -->
+  <div class="section-hd" id="lrt">
+    <div class="section-icon blue">🗓️</div>
+    <div>
+      <div class="section-title">3. Long Running Task Skill</div>
+      <div class="section-sub">分解 → 提出 → 監督 → 調整 → 報告・対話</div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="lsflow">
+      <div class="lsstep ag-m"><b>① 理解</b><span>ユーザーの長い指示と目標・条件を確認。曖昧なら先に質問</span></div><span class="lsarr">→</span>
+      <div class="lsstep ag-m"><b>② 分解</b><span>Mission Agent が安定して扱える有界な Mission に分ける</span></div><span class="lsarr">→</span>
+      <div class="lsstep ag-n"><b>③ 提出</b><span>Lower 側へ Mission を冪等に提出（mission_id を保持）</span></div><span class="lsarr">→</span>
+      <div class="lsstep ag-n"><b>④ 監督</b><span>状態・結果（SATISFIED / PARTIAL / UNMET）を確認</span></div><span class="lsarr">→</span>
+      <div class="lsstep ag-p"><b>⑤ 調整</b><span>結果に応じて次の Mission を考え直す・人に選択を求める</span></div><span class="lsarr">→</span>
+      <div class="lsstep ag-p"><b>⑥ 報告</b><span>進捗・未達・判断理由をユーザーに伝え、対話する</span></div>
+    </div>
+    <div class="loop-note">↺ ④〜⑥ を目標の検証完了・取消・予算切れ・人への移管まで繰り返す</div>
+    <div class="rule-list">
+      <div class="rule">局部的に失敗したら、まず実行の進捗を確認してから次を決める</div>
+      <div class="rule">Navigation / Perception / Arm の領域細部は Lower 側に任せ、上位で運動インタフェースを作り直さない</div>
+      <div class="rule no">取消・revision 変更の後に、古い Mission を再提出すること</div>
+      <div class="rule no">一部失敗で、全区間の移動を最初から再生すること／DONE を成功とみなすこと</div>
+    </div>
+    <div class="placeholder"><b>📌 実例（後日追加予定）</b>長期タスクの分解・監督・報告の具体例をここに追加する</div>
+  </div>
+
+  <!-- 4 -->
+  <div class="section-hd" id="ri">
+    <div class="section-icon amber">🔍</div>
+    <div>
+      <div class="section-title">4. Recovery Investigation Skill</div>
+      <div class="section-sub">Recovery Agent の「未知の問題」を引き受ける Investigator</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">🔗 Recovery Agent 5 ステップとの関係</div>
+    <div class="map5">
+      <div class="m"><b>Detect</b>Health / heartbeat が異常を検知</div>
+      <div class="m hl"><b>Investigate</b>既知 → PB 診断ツリー<br><strong>未知 → Upper Agent が調査</strong></div>
+      <div class="m hl"><b>Resolve</b>Upper は修正・action を<strong>提案</strong>、実行は Skill / PB と承認</div>
+      <div class="m"><b>Verify</b>Recovery が証拠で復旧を確認、Mission が続行を判断</div>
+      <div class="m hl"><b>Close &amp; Learn</b>報告と、PB への追加・修正<strong>提案</strong></div>
+    </div>
+    <p style="font-size:12.5px;color:var(--text2);margin-top:12px">例：PB は「ノードが落ちた」は分かるが、「なぜ再起動後にまた OOM するのか」は分からない。後者こそ上位に上げて調べる問題。<a href="../recovery-agent/recovery-agent-design-ja.html" style="color:var(--accent);font-weight:700;text-decoration:none">Recovery Agent 設計 →</a></p>
+  </div>
+
+  <div class="card">
+    <div class="card-title">🗂️ Skill が教える「どこを見るか」</div>
+    <div class="cmp-wrap">
+      <table class="cmp-tbl where-tbl">
+        <thead><tr><th>見るもの</th><th>どこに</th><th>何が分かるか</th></tr></thead>
+        <tbody>
+          <tr><td>📜 ログ</td><td><code>skill_events.jsonl</code> <code>jev_calls.jsonl</code> セッションのイベントログ <code>kernel log</code></td><td>Skill の結果・JEV の入力と回答・プロセス終了／OOM の時刻</td></tr>
+          <tr><td>📈 進捗</td><td><code>missions.jsonl</code> <code>/agent/mission_state</code> 回帰テスト XML</td><td>どの Mission / Task / Step まで進んだか、終状態</td></tr>
+          <tr><td>🩺 健康状態</td><td>Health snapshot ・ Health Dashboard ・ プロセス一覧</td><td>コンポーネントの状態、重複インスタンス、RMW / domain の不一致</td></tr>
+          <tr><td>🧾 ソース・設定</td><td>読み込まれた設定 ・ 起動スクリプト ・ ソースのリビジョン</td><td>実際に動いていた版と設定（現在のソースとは限らない）</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="font-size:12px;color:var(--muted);margin-top:8px">将来のツール例：<span class="mono">read_process_inventory</span> ・ <span class="mono">read_kernel_window</span>（範囲限定）・ <span class="mono">read_loaded_config</span> ・ <span class="mono">get_health_evidence</span>。まず読み取りで証拠収集し、その後に上限付きの隔離実験を提案する。</p>
+  </div>
+
+  <div class="card">
+    <div class="card-title">🎚️ 動作の分級（A0〜A4）</div>
+    <table class="risk-tbl">
+      <thead><tr><th>等級</th><th>意味</th><th>調査事例での例</th></tr></thead>
+      <tbody>
+        <tr class="rt-a0"><td><span class="lv lv0">A0</span></td><td>読み取りのみの証拠収集</td><td>ログ・コード・健康・画像を読む、既存結果を比べる。ロボット動作なし</td></tr>
+        <tr class="rt-a1"><td><span class="lv lv1">A1</span></td><td>ソフトウェア状態の操作</td><td>非アクチュエータの診断プロセス起動、隔離リプレイ、ソフト再起動、cancel_motion</td></tr>
+        <tr class="rt-a1m"><td><span class="lv lv1m">A1-M</span></td><td>オフライン保守（コード修正・テスト作成・ビルド）</td><td>正式な Recovery primitive ではない。別の保守承認・差分審査・回帰が必要。導入後は効果の高い方の等級</td></tr>
+        <tr class="rt-a2"><td><span class="lv lv2">A2</span></td><td>アクチュエータ / 制御系の状態を変える</td><td>sim_lift・arm_gateway・Nav2 の再起動、制御モード切替、Agent 制御スタックの起動停止</td></tr>
+        <tr class="rt-a3"><td><span class="lv lv3">A3</span></td><td>運動を要求する</td><td>底盤のナビ / 相対移動、雲台の視角変更、Arm home。底盤が動かなくても動作はある</td></tr>
+        <tr class="rt-a4"><td><span class="lv lv4">A4</span></td><td>人による操作</td><td>物理点検・修理、RViz での人手による初期位置設定（operator_request）</td></tr>
+      </tbody>
+    </table>
+    <div class="perm3">
+      <div><b>📖 読む権限</b>コード・ログ・健康を読む（A0）。A0 でも認証情報の読み取りや生ログの外部送信は別扱い</div>
+      <div><b>🧪 実験する権限</b>メモリ・時間の上限付きの隔離実験（A1〜）。負荷やプロセス終了の可能性あり</div>
+      <div><b>🛠️ 修正・デプロイする権限</b>コード変更（A1-M）と、その導入・再起動（A2〜）。編集時に動かなくても自動で本番投入しない</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">📝 回答の規則</div>
+    <div class="feat-grid">
+      <div class="feat"><b>① 事実と仮説を分ける</b><p>証拠の出典を示し、未確認は unknown と書く。想像の値で埋めない。</p></div>
+      <div class="feat"><b>② 仮説の修正を残す</b><p>最初の仮説がなぜ不十分だったか、最終的な変更がどの契約層に効いたかを書く。</p></div>
+      <div class="feat"><b>③ 動作と承認を明記</b><p>各ステップの等級、ロボットが実際に動いたか、人の承認があったかを書く。</p></div>
+      <div class="feat"><b>④ 失敗も残す</b><p>早い段階の失敗と後の成功を両方記録し、最後の成功だけを数えない。</p></div>
+      <div class="feat"><b>⑤ 送る前にマスキング</b><p>env 全体・鍵・無制限の heartbeat を外部 Agent に渡さない。</p></div>
+      <div class="feat"><b>⑥ 結論の型</b><p>調査結論のみを返し、復旧・続行の判定は Lower 側に返す。</p>
+        <div class="verdicts"><span class="verdict ok">explained</span><span class="verdict more">needs_more_evidence</span><span class="verdict hum">needs_human</span></div></div>
+    </div>
+  </div>
+
+
+  <div class="card benefit-card">
+    <div class="card-title">💎 Recovery Investigation Skill が開発・運用にもたらすメリット</div>
+    <p style="font-size:12.8px;color:var(--text2);margin-bottom:12px">ロボットを「完璧な状態」まで作り込むことはできない。想定外の問題は必ず残る。この Skill は、その残った問題を<strong>AI と人が一緒に見つけて直す</strong>ための仕組み。</p>
+    <div class="benefit-grid">
+      <div class="benefit ag-r"><b>🔎 「なぜ」まで追える</b><p>PB が分かるのは「ノードが落ちた」という症状まで。Upper Agent は層をまたいで証拠を集め、「なぜ再起動してもまた落ちるのか」を突き止める。</p><span class="ref">U01</span></div>
+      <div class="benefit ag-p"><b>🧩 Agent 間の契約の漏れを見つける</b><p>部品は単体では正しく動いていても、判断と状態機械の配線や、Agent 間で渡す情報に漏れが出る。カメラ再起動や解像度調整では直らない種類の問題。</p><span class="ref">U07</span> <span class="ref">U11</span></div>
+      <div class="benefit ag-m"><b>🧠 エンジニアの理解を助ける</b><p>証拠・仮説・反証・修正した契約層が報告として残るので、エンジニアやアーキテクトがシステムの振る舞いを AI の助けで深く理解できる。</p></div>
+      <div class="benefit ag-n"><b>🏭 開発中だけでなく運用中にも</b><p>U07・U11 は開発中の論理の漏れ、U01 は動かしている最中に起きた環境由来の未知故障。PB で対応できない問題を、運用中も調査へ上げられる。</p><span class="ref">U01</span></div>
+      <div class="benefit ag-a"><b>🎚️ 人が主導権を持ったまま</b><p>A0〜A4 の分級により、読むだけなら自動、ロボットを動かす・コードを変えるには人の承認。AI に任せきりにせず協力できる。</p></div>
+      <div class="benefit ag-g"><b>🛡️ Lower 側が安全網になる</b><p>実行・安全ゲート・復旧の検証・続行の判断は Lower Side Agent と Recovery が持つ。だから Upper をより賢い Agent に差し替えても、システムは安定して動く。</p></div>
+    </div>
+  </div>
+
+  <!-- 5 -->
+  <div class="section-hd" id="cases">
+    <div class="section-icon teal">🧪</div>
+    <div>
+      <div class="section-title">5. 調査事例：Codex による Investigation → Solve → Validation</div>
+      <div class="section-sub">シミュレーションデバッグでの 13 件を、Upper Agent の作業サンプルとして再構成（★ は詳細）</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="cmp-wrap">
+      <table class="cmp-tbl ov-tbl">
+        <thead><tr><th>ID</th><th>問題</th><th>調査の類別</th><th>結果</th></tr></thead>
+        <tbody>
+          <tr class="star"><td>U01</td><td>GICP が繰り返し OOM、DDS が混在</td><td>未知の実行環境故障</td><td>通信経路の大きな割り当てを特定、RMW 統一後は再現なし</td></tr>
+          <tr><td>U02</td><td>復旧後のナビ誤差が古い値のまま</td><td>確定的な実装欠陥</td><td>指標を修正</td></tr>
+          <tr><td>U03</td><td>06 は写っているのに OCR が読めない</td><td>知覚処理の欠陥</td><td>幾何補正のリプレイと現場 OCR で合格</td></tr>
+          <tr><td>U04</td><td>唯一の登録目標に何度も曖昧性解消を要求</td><td>JEV 入力契約の欠陥</td><td>束縛済み目標の証拠を修正</td></tr>
+          <tr><td>U05</td><td>低 RTF で運動予算が先に尽きる</td><td>シミュレーション時間の設計問題</td><td>適応的な有界予算</td></tr>
+          <tr><td>U06</td><td>雲台停止中の古いフィードバックを完了とみなす</td><td>完了証拠の欠陥</td><td>命令より新しいフィードバックのみ有効</td></tr>
+          <tr class="star"><td>U07</td><td>復旧が必要なのに skip / 失敗になる</td><td>判断と実行門の不一致</td><td>Mission → Recovery → 元 Step の再試行が閉ループで合格</td></tr>
+          <tr><td>U08</td><td>雲台故障が誤ったコンポーネントへ</td><td>Agent をまたぐ の資源対応の欠陥</td><td>失敗 Skill に応じた経路</td></tr>
+          <tr><td>U09</td><td>静止門の既定ゼロ値と取消の抜け</td><td>コード審査で見つけた証拠欠陥</td><td>新鮮な命令門と取消の回帰</td></tr>
+          <tr><td>U10</td><td>条件タスクが移動しか許さない</td><td>解析と実行能力の境界不一致</td><td>条件付き Arm の両分岐が合格</td></tr>
+          <tr class="star"><td>U11</td><td>OCR のマーカーと裸の数字が引き継ぎで文脈を失う</td><td>領域語義の束縛欠陥</td><td>2 回の失敗後、同じ文で完全 OCR → 条件スキップ</td></tr>
+          <tr><td>U12</td><td>Dashboard の切断でテスト結論が汚れる</td><td>調査ツールの欠陥</td><td>TRANSPORT_LOST を明示</td></tr>
+          <tr><td>U13</td><td>信頼できる定位アンカーの期限切れ</td><td>既知の保護、方針は未定</td><td>人の承認で初期位置を設定して復旧（PB 自律成功ではない）</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:11px;color:var(--muted);margin:2px 0 12px">
+    等級マップの凡例：<span class="lv lv0">A0</span><span class="lv lv1">A1</span><span class="lv lv1m">A1-M</span><span class="lv lv2">A2</span><span class="lv lv3">A3</span><span class="lv lv4">A4</span>　塗りつぶし＝その段階で到達した等級
+  </div>
+
+  <!-- U01 -->
+  <div class="case">
+    <div class="case-hd"><span class="case-id">U01</span><span class="case-name">GICP が繰り返し OOM ── 「ノード再起動」の先にある根因</span>
+      <div class="case-meta"><span>未知の実行環境故障</span><span>最高 A3（後続検証）</span><span>結論：本機の展開では回避、一般的な根因は未証明</span></div></div>
+    <div class="case-body">
+      <div class="why-pb"><b>なぜ PB だけでは足りないか：</b>ノード消失は PB-NODE-DOWN に当てはまるが、再起動するとまた OOM する。「再起動」は原因の解決ではない。点群マッチングのメモリ・ROS 入力の滞留・通信サービスの異常を切り分ける必要がある。</div>
+      <div class="heat"><div></div><div class="hh">A0</div><div class="hh">A1</div><div class="hh">A1-M</div><div class="hh">A2</div><div class="hh">A3</div><div class="hh">A4</div><div class="hr">Investigation</div><div class="hc on0" title="Investigation A0"></div><div class="hc on1" title="Investigation A1"></div><div class="hc on1m" title="Investigation A1-M"></div><div class="hc " title="Investigation A2"></div><div class="hc " title="Investigation A3"></div><div class="hc " title="Investigation A4"></div><div class="hr">Solve</div><div class="hc " title="Solve A0"></div><div class="hc on1" title="Solve A1"></div><div class="hc on1m" title="Solve A1-M"></div><div class="hc on2" title="Solve A2"></div><div class="hc " title="Solve A3"></div><div class="hc " title="Solve A4"></div><div class="hr">Validation</div><div class="hc on0" title="Validation A0"></div><div class="hc " title="Validation A1"></div><div class="hc " title="Validation A1-M"></div><div class="hc " title="Validation A2"></div><div class="hc on3" title="Validation A3"></div><div class="hc " title="Validation A4"></div></div>
+      <div class="case-cols">
+        <div>
+          <div class="phase ag-m"><div class="phase-hd" style="color:var(--accent)">INVESTIGATION</div><div class="tl">
+            <div class="tl-it"><span class="sid">I1</span>kernel OOM ログと PID・終了時刻を突き合わせ → 2 回の OOM、初回の匿名 RSS 約 45 GiB<span class="lv lv0">A0</span></div>
+            <div class="tl-it"><span class="sid">I2</span>実プロセスの RMW / domain を比較 → Agent は CycloneDDS、Isaac・Nav2・FAST-LIO は FastDDS<span class="lv lv0">A0</span></div>
+            <div class="tl-it"><span class="sid">I3</span>点群マッチングだけを隔離 → ピーク約 577 MiB、数十 GiB は再現せず<span class="lv lv1">A1</span><span class="lv lv1m">A1-M</span></div>
+            <div class="tl-it"><span class="sid">I4</span>入力・マッチング・出力を分離 → 実ノードの通信経路で急激な大割り当て<span class="lv lv1">A1</span></div>
+            <div class="tl-it"><span class="sid">I5</span>上限付きで大割り当てを捕捉 → スタックは FastCDR / rmw_take_request 側、Open3D ではない<span class="lv lv1m">A1-M</span><span class="lv lv1">A1</span></div>
+          </div></div>
+        </div>
+        <div>
+          <div class="phase ag-a"><div class="phase-hd" style="color:var(--amber)">SOLVE</div><div class="tl">
+            <div class="tl-it"><span class="sid">S1</span>sim の起動スクリプトで FastDDS に固定、誤った RMW を拒否<span class="lv lv1m">A1-M</span></div>
+            <div class="tl-it"><span class="sid">S2</span>任務終了・停止を保って Agent 制御スタックを再起動<span class="lv lv2">A2</span></div>
+            <div class="tl-it"><span class="sid">S3</span>メモリ上限のある環境で GICP を再起動（重複なし・底盤静止）<span class="lv lv1">A1</span></div>
+            <div class="tl-it"><span class="sid">S4</span>応答のない Nav2 サービス・Arm gateway を MANUAL・停止後に再起動<span class="lv lv2">A2</span></div>
+          </div></div>
+          <div class="phase ag-g"><div class="phase-hd" style="color:var(--green)">VALIDATION</div><div class="tl">
+            <div class="tl-it">GICP 60 s 検査合格、以降同種の大割り当てなし。プロセスは各 1 つ・FastDDS / domain20<span class="lv lv0">A0</span></div>
+            <div class="tl-it">後続のナビ・180° 転回・Arm home で実行チェーンの復旧を確認<span class="lv lv3">A3</span></div>
+          </div></div>
+        </div>
+      </div>
+      <div class="gap-note" style="margin-top:6px">⚠️ 最初の 2 回の無制限起動は全体 OOM を起こした。その後は cgroup 3〜8 GiB・18〜60 s の上限で隔離。最初から安全に制御されていたとは言わない。</div>
+      <div class="lesson"><b>Upper Agent への教訓：</b>PB への提案は「まず RMW の一致と重複インスタンスを読み取りで確認し、OOM が再現したら調査へ上げ、再起動回数を制限する」。証拠なしにメモリを増やす・再起動を繰り返すことはしない。自動で DDS を切り替えてシステム全体を再起動する PB は追加していない。</div>
+    </div>
+  </div>
+
+  <!-- U07 -->
+  <div class="case">
+    <div class="case-hd"><span class="case-id">U07</span><span class="case-name">監督は復旧が必要と分かっているのに、復旧の閉ループに入らない</span>
+      <div class="case-meta"><span>判断と実行門の不一致</span><span>最高 A3（検証）</span><span>結論：続行・取消の 2 経路が合格</span></div></div>
+    <div class="case-body">
+      <div class="why-pb"><b>なぜ PB だけでは足りないか：</b>PB の中身は問題ではなかった。JEV は needs_recovery=0.8 と答えたのに skip を選び、ローカル門がそれを Mission 全体の失敗にしていた。問題は監督と状態機械の<strong>接続</strong>にあり、層をまたぐの契約を読む必要がある。</div>
+      <div class="heat"><div></div><div class="hh">A0</div><div class="hh">A1</div><div class="hh">A1-M</div><div class="hh">A2</div><div class="hh">A3</div><div class="hh">A4</div><div class="hr">Investigation</div><div class="hc on0" title="Investigation A0"></div><div class="hc " title="Investigation A1"></div><div class="hc " title="Investigation A1-M"></div><div class="hc " title="Investigation A2"></div><div class="hc " title="Investigation A3"></div><div class="hc " title="Investigation A4"></div><div class="hr">Solve</div><div class="hc " title="Solve A0"></div><div class="hc " title="Solve A1"></div><div class="hc on1m" title="Solve A1-M"></div><div class="hc " title="Solve A2"></div><div class="hc " title="Solve A3"></div><div class="hc " title="Solve A4"></div><div class="hr">Validation</div><div class="hc " title="Validation A0"></div><div class="hc on1" title="Validation A1"></div><div class="hc " title="Validation A1-M"></div><div class="hc on2" title="Validation A2"></div><div class="hc on3" title="Validation A3"></div><div class="hc " title="Validation A4"></div></div>
+      <div class="case-cols">
+        <div>
+          <div class="phase ag-m"><div class="phase-hd" style="color:var(--accent)">INVESTIGATION</div><div class="tl">
+            <div class="tl-it"><span class="sid">I1</span>Mission の JEV request / answer / adopted decision を読む → 復旧必要なのに skip<span class="lv lv0">A0</span></div>
+            <div class="tl-it"><span class="sid">I2</span>JEV の監督門と Mission の復旧要求・回答の経路を追う → 能力はあるが正しく接続されていない<span class="lv lv0">A0</span></div>
+            <div class="tl-it"><span class="sid">I3</span>2 回の復旧承認の時刻を比較 → どちらもテストツールの 45 s 後の補修で、Mission が自ら Recovery に入ったのではない<span class="lv lv0">A0</span></div>
+          </div></div>
+          <div class="phase ag-a"><div class="phase-hd" style="color:var(--amber)">SOLVE</div><div class="tl">
+            <div class="tl-it"><span class="sid">S1</span>健康故障の復旧を skip より優先、独立した後続目標は保留、NOT_FOUND は健康故障にしない<span class="lv lv1m">A1-M</span></div>
+            <div class="tl-it"><span class="sid">S2</span>「復旧が必要なのに continue / skip」→ call_recovery_agent に変換、CANCELLED は停止のまま<span class="lv lv1m">A1-M</span></div>
+            <div class="tl-it"><span class="sid">S3</span>生の回答・adopted_decision・execution_gate を保存し、ローカル保護を「モデルが正解」と偽らない<span class="lv lv1m">A1-M</span></div>
+          </div></div>
+        </div>
+        <div>
+          <div class="phase ag-g"><div class="phase-hd" style="color:var(--green)">VALIDATION（Lift 故障注入 × 2 つのタイミング）</div><div class="tl">
+            <div class="tl-it">ビルド・読み込み、Lift 注入と再起動<span class="lv lv2">A2</span>、観察と Arm<span class="lv lv3">A3</span>、取消<span class="lv lv1">A1</span></div>
+          </div>
+          <table class="res-tbl">
+            <tr><th>Mission</th><th>タイミング</th><th>判定</th></tr>
+            <tr><td>66c0e76941bf</td><td>FAILED_PRECHECK → RECOVERING 約 6.2 s → RESUMING 約 9.4 s → 元のカメラ Step を再試行 → Arm → SATISFIED</td><td>PB Verified、閉ループ合格</td></tr>
+            <tr><td>cbfaa617683d</td><td>RECOVERING 中に取消 → その後 Lift 再起動を承認</td><td>CANCELLED のまま、遅れた Skill は起動せず</td></tr>
+          </table>
+          </div>
+        </div>
+      </div>
+      <div class="lesson"><b>Upper Agent への教訓：</b>「層をまたぐの契約を確認する」テンプレートとして使えるが、自分で全区間の運動を再生したり Mission を RESOLVED にしたりしない。システムの復旧は Recovery が検証し、続行は Mission が身元・依存・取消状態から決める。PB は追加せず、監督と状態機械の配線を直した。</div>
+    </div>
+  </div>
+
+  <!-- U11 -->
+  <div class="case">
+    <div class="case-hd"><span class="case-id">U11</span><span class="case-name">OCR の識別マーカーが Mission → Perception の引き継ぎで失われる</span>
+      <div class="case-meta"><span>領域語義の束縛欠陥</span><span>最高 A3（雲台）</span><span>結論：2 回失敗 → 3 回目に同じ文で合格</span></div></div>
+    <div class="case-body">
+      <div class="case-quote" style="font-family:var(--mono);font-size:12px;background:var(--surface2);padding:8px 12px;border-radius:6px;margin-bottom:12px">if you find the text 987654321, set arm pose home; otherwise stay still</div>
+      <div class="why-pb"><b>なぜ PB だけでは足りないか：</b>カメラも OCR も健康。失敗は解像度や再起動の問題ではなく、Agent 間で渡される<strong>語義</strong>にあった。しかも最初の修正では直らず、新しい証拠で仮説を改める必要があった。</div>
+      <div class="heat"><div></div><div class="hh">A0</div><div class="hh">A1</div><div class="hh">A1-M</div><div class="hh">A2</div><div class="hh">A3</div><div class="hh">A4</div><div class="hr">Investigation</div><div class="hc on0" title="Investigation A0"></div><div class="hc " title="Investigation A1"></div><div class="hc " title="Investigation A1-M"></div><div class="hc " title="Investigation A2"></div><div class="hc on3" title="Investigation A3"></div><div class="hc " title="Investigation A4"></div><div class="hr">Solve</div><div class="hc " title="Solve A0"></div><div class="hc " title="Solve A1"></div><div class="hc on1m" title="Solve A1-M"></div><div class="hc on2" title="Solve A2"></div><div class="hc " title="Solve A3"></div><div class="hc " title="Solve A4"></div><div class="hr">Validation</div><div class="hc " title="Validation A0"></div><div class="hc " title="Validation A1"></div><div class="hc " title="Validation A1-M"></div><div class="hc " title="Validation A2"></div><div class="hc on3" title="Validation A3"></div><div class="hc " title="Validation A4"></div></div>
+      <div class="case-cols">
+        <div>
+          <div class="phase ag-m"><div class="phase-hd" style="color:var(--accent)">INVESTIGATION（仮説を 2 回更新）</div><div class="tl">
+            <div class="tl-it"><span class="sid">I1</span>1 回目の結果と perception_plan を読む → OCR は選ばれたが、text マーカーの前の冠詞を binder が受け付けない<span class="lv lv0">A0</span></div>
+            <div class="tl-it"><span class="sid">I2</span>修正後も同じ文で失敗 → task_delegated を読むと raw_text には text があるが object_query は数字だけ。冠詞の問題で止まらない<span class="lv lv3">A3 承認で提出</span><span class="lv lv0">A0</span><br><span class="src">（実際には Skill は起動せず）</span></div>
+            <div class="tl-it"><span class="sid">I3</span>command_bind と compile_checks を比較 → Mission は型の記述を落とし、Perception JEV は OCR と確認済みなのにコンパイラが数字の文脈に使っていない<span class="lv lv0">A0</span></div>
+          </div></div>
+        </div>
+        <div>
+          <div class="phase ag-a"><div class="phase-hd" style="color:var(--amber)">SOLVE</div><div class="tl">
+            <div class="tl-it"><span class="sid">S1</span>text / label マーカーの前の冠詞を許可（red / left 等の限定は消さない）<span class="lv lv1m">A1-M</span></div>
+            <div class="tl-it"><span class="sid">S2</span>command_bind で識別マーカーを保持、OCR と審査済みの裸の数字は literal text query に<span class="lv lv1m">A1-M</span></div>
+            <div class="tl-it"><span class="sid">S3</span>型不明の裸の数字は OCR にしない反例を追加、ビルド・読み込み<span class="lv lv1m">A1-M</span><span class="lv lv2">A2</span></div>
+          </div></div>
+          <div class="phase ag-g"><div class="phase-hd" style="color:var(--green)">VALIDATION</div><div class="tl">
+            <div class="tl-it">JEV 5 回（fallback なし）、9/9 視角の完全 OCR → NOT_FOUND → Arm 条件スキップ、約 20.8 s<span class="lv lv3">A3</span><br><span class="src">雲台のみ動作、底盤・Arm は動かず</span></div>
+          </div></div>
+        </div>
+      </div>
+      <div class="lesson"><b>Upper Agent への教訓：</b>最初の修正が効かなければ、同じ実行を繰り返したり同義語を足したりせず、新しい証拠を読んで仮説を改める。報告では「最初の仮説がなぜ不十分だったか」「最終変更がどの契約層に効いたか」を示す。最初の 2 回は OCR を実行していないので「正しい NOT_FOUND」とは数えない。</div>
+    </div>
+  </div>
+
+
+  <div class="card">
+    <div class="card-title">🧾 3 事例のまとめ：何が起き、何が分かったか</div>
+    <div class="cmp-wrap">
+      <table class="cmp-tbl sum-tbl">
+        <thead><tr><th>事例</th><th>表面の症状 → 表面的な対処</th><th>本当の原因</th><th>解決と結論</th></tr></thead>
+        <tbody>
+          <tr><td>U01</td><td>GICP が OOM で落ち、定位が止まる → 再起動してもまた落ちる</td><td>DDS 実装の混在により、通信の受け取り口でプログラムが誤って巨大なメモリ（約 45 GiB）を実際に確保。定位停止は原因ではなく結果</td><td>FastDDS に統一し、違う設定での起動を拒否・メモリ上限を付与 → 再発なし。ただし根本の仕組みは未解明の「回避」。再発時は再起動を繰り返さず調査へ上げる</td></tr>
+          <tr><td>U07</td><td>Lift 故障で復旧に入らず Mission が失敗 → 以前の「成功」はテストツールが 45 s 後に代わりに修理していただけ</td><td>JEV の回答（復旧が必要なのに skip）を受けるコード側の門が、矛盾を Mission 失敗に倒していた。モデルではなく判断と状態機械をつなぐ配線の問題</td><td>健康故障は復旧を優先、矛盾した回答は復旧呼び出しへ変換、人の取消は最優先。モデルの生回答と採用した判断を分けて記録 → 復旧・続行と取消の両方の閉ループが合格</td></tr>
+          <tr><td>U11</td><td>条件付き OCR 指示で OCR が走らない → 冠詞の修正では直らず 2 回目も失敗</td><td>Mission → Perception の引き継ぎで「文字として読む」という目印が消え、数字だけが渡っていた。両 Agent は単体では正しかった</td><td>目印を保持し、型不明の裸の数字は OCR にしない反例を追加 → 9 視角の完全 OCR と正しい条件スキップを確認。最初の修正が効かなければ新しい証拠で仮説を見直す</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="concl">
+      <h4>🔑 結論：2 層構成がシステムにもたらすもの</h4>
+      <p>3 件とも、モデルの性能や単体部品の不良ではなく、<strong>「層と層の間」や「実行環境」</strong>に潜んでいた問題だった。こうした問題は、ロボットをどれだけ作り込んでも完全には無くせない。</p>
+      <p>それでも原因まで辿り着けたのは、<strong>Lower Side Agent が実行を有界に保ち、判断と結果を構造化して記録していた</strong>から（JEV の生回答と採用判断、Skill イベント、Mission の状態遷移、健康状態）。その証拠の上で、<strong>Upper Side Agent が層をまたいで仮説を立て、検証し、修正を提案</strong>できた。</p>
+      <div class="layer-pair">
+        <div class="lo"><b>⚙️ Lower Side Agent がもたらすもの</b>安全ゲート・取消・復旧検証を code が守る／判断と結果が型付きで残り、後から調査できる／上位が賢くなっても同じ契約で安定して動く</div>
+        <div class="up"><b>🧠 Upper Side Agent がもたらすもの</b>PB で説明できない問題の根因調査／Agent 間の契約の漏れの発見／エンジニアとアーキテクトが AI と一緒にシステムを理解し、改善していける</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">🔭 今後：生産版の Upper Agent に必要なもの</div>
+    <div class="rule-list" style="margin-top:0">
+      <div class="rule">ツール実行の receipt、承認 ID、before / after revision、所要時間・コスト、取消情報を自動で残す</div>
+      <div class="rule">新しい問題は「触発・PB が足りない理由・証拠・仮説と反証・調査ステップと等級・実動作・修正版・再検証・人の承認・後片付け・未解決・PB 変更 / 提案のみ」の型で 1 件ずつ記録</div>
+      <div class="rule">長期オーケストレーションは短い Mission の積み重ねで検証済みの範囲から広げる（数時間の長期スケジューリングは未実証）</div>
+    </div>
+    <div class="gap-note">⚠️ 本ページの事例は、開発中に人が Codex を起動して行った調査の記録を、Upper Agent の作業サンプルとして再構成したもの。SDK 経由で Recovery から自動起動した実測ではなく、等級は動作の性質による事後のラベル付け。</div>
+  </div>
+
+  <div class="backlink-row">
+    <a class="backlink" href="../../others-nav.html">← その他ページ一覧へ戻る</a>
+    <a class="backlink" href="../lower-side-agent/lower-side-agent-design-ja.html">Lower Side Agent 設計 →</a>
+    <span class="status-note">codx-sdk-history（U01–U13）／ 更新：2026-10-21</span>
+  </div>
+
+</main>
+
+<footer>
+  <a href="../../others-nav.html">← その他ページ一覧</a> &nbsp;|&nbsp;
+  FY2026 Robot Harness System
+</footer>
+
+<script>
+document.querySelectorAll('.nav-btn[data-nav]').forEach(btn => {
+  btn.addEventListener('click', e => {
+    e.stopPropagation();
+    const id = btn.dataset.nav;
+    const drop = document.getElementById('nav-' + id);
+    const isOpen = drop.classList.contains('open');
+    document.querySelectorAll('.nav-drop.open').forEach(d => d.classList.remove('open'));
+    if (!isOpen) { drop.classList.add('open'); }
+  });
+});
+document.addEventListener('click', () => {
+  document.querySelectorAll('.nav-drop.open').forEach(d => d.classList.remove('open'));
+});
+</script>
+</body>
+</html>

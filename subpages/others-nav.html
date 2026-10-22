@@ -406,15 +406,26 @@ main { max-width: 960px; margin: 0 auto; padding: 44px 24px 100px; }
       <div class="pc-date">2026-10-05 ｜ 設計稿・未実装</div>
     </a>
 
-    <a class="page-card" href="agent-design/jev-supervised-mission-agent/jev-supervised-mission-agent-design-ja.html">
-      <div class="pc-icon">&#129517;</div>
-      <div class="pc-title">JEV Supervised Mission Agent 設計</div>
-      <div class="pc-desc">「判断（Decide）」と「実行（Execute）」を分離する JEV（Strengthen Agent）の設計思想。command_parse / plan_review / step_supervision の現行 3 Stage を具体例つきで解説。</div>
+    <a class="page-card" href="agent-design/lower-side-agent/lower-side-agent-design-ja.html">
+      <div class="pc-icon">&#9881;&#65039;</div>
+      <div class="pc-title">Lower Side Agent 設計</div>
+      <div class="pc-desc">ロボット側の下位 Agent 群。Mission / Navigation / Perception Agent と Decision Model（JEV）の使い方、Mission・Task・Robot Skill・Step の再定義、Robot Skill 53 項目の分類と標準化定義をまとめる。</div>
+      <div class="pc-tags">
+        <span class="pc-tag sw">Agent</span>
+        <span class="pc-tag sim">Skill</span>
+      </div>
+      <div class="pc-date">2026-10-21 ｜ 3 Agent × DM ＋ Robot Skill</div>
+    </a>
+
+    <a class="page-card" href="agent-design/upper-side-agent/upper-side-agent-design-ja.html">
+      <div class="pc-icon">&#129504;</div>
+      <div class="pc-title">Upper Side Agent 設計</div>
+      <div class="pc-desc">Codex・Claude など賢い汎用 Agent を上位に置き、Agent Skill（long_running_task・recovery_investigation）でロボットに適応させる構想。A0〜A4 の分級と Codex による調査事例（U01・U07・U11）を可視化。</div>
       <div class="pc-tags">
         <span class="pc-tag sw">Agent</span>
         <span class="pc-tag sim">Design</span>
       </div>
-      <div class="pc-date">2026-10-06 ｜ 3 Stage 実装中</div>
+      <div class="pc-date">2026-10-21 ｜ 構想・設計稿</div>
     </a>
   </div>
 

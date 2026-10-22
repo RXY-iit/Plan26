@@ -1,0 +1,1048 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Lower Side Agent 設計 | FY2026</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg:      #f8fafc;
+  --surface: #ffffff;
+  --surface2:#f1f5f9;
+  --border:  #e2e8f0;
+  --border2: #cbd5e1;
+  --accent:  #2563eb;
+  --accent-l:#eff6ff;
+  --accent-m:#bfdbfe;
+  --green:   #059669;
+  --green-l: #ecfdf5;
+  --amber:   #d97706;
+  --amber-l: #fffbeb;
+  --red:     #dc2626;
+  --red-l:   #fef2f2;
+  --purple:  #7c3aed;
+  --purple-l:#f5f3ff;
+  --teal:    #0d9488;
+  --teal-l:  #f0fdfa;
+  --text:    #0f172a;
+  --text2:   #334155;
+  --muted:   #64748b;
+  --mono:    'JetBrains Mono','Fira Code','Courier New',monospace;
+  --r: 12px;
+  --sh-sm: 0 1px 3px rgba(0,0,0,.06), 0 1px 2px rgba(0,0,0,.04);
+  --sh:    0 4px 16px rgba(0,0,0,.08);
+}
+html { scroll-behavior: smooth; }
+body {
+  font-family: 'Hiragino Kaku Gothic ProN','Hiragino Sans','Yu Gothic','Meiryo',-apple-system,sans-serif;
+  background: var(--bg); color: var(--text); line-height: 1.75;
+}
+
+/* ── NAV ── */
+nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 300;
+  height: 56px; background: rgba(255,255,255,.97);
+  backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center;
+}
+.nav-inner { max-width: 1200px; margin: 0 auto; width: 100%; padding: 0 28px; display: flex; align-items: center; gap: 2px; }
+.nav-logo { display: flex; align-items: center; gap: 8px; text-decoration: none; margin-right: 16px; flex-shrink: 0; }
+.nav-logo-icon { width: 30px; height: 30px; background: var(--text); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 15px; }
+.nav-logo-sep { font-size: 20px; color: var(--border2); font-weight: 300; }
+.nav-logo-text { font-size: 12px; color: var(--muted); font-weight: 600; }
+.nav-item { position: relative; }
+.nav-btn {
+  display: flex; align-items: center; gap: 4px;
+  font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .07em;
+  color: var(--muted); text-decoration: none; padding: 6px 11px; border-radius: 7px;
+  border: none; background: none; cursor: pointer; font-family: inherit;
+  transition: background .12s, color .12s; white-space: nowrap;
+}
+.nav-btn:hover { background: var(--surface2); color: var(--text); }
+.nav-caret { font-size: 8px; opacity: .5; transition: transform .15s; }
+.nav-item:hover .nav-caret { transform: rotate(180deg); }
+.nav-drop {
+  position: absolute; top: calc(100% + 8px); left: 50%; transform: translateX(-50%) translateY(-5px);
+  min-width: 240px; background: #fff; border: 1px solid var(--border); border-radius: 14px;
+  box-shadow: 0 12px 40px rgba(0,0,0,.11), 0 2px 8px rgba(0,0,0,.05);
+  padding: 8px; z-index: 999; opacity: 0; pointer-events: none; transition: opacity .15s, transform .15s;
+}
+.nav-drop.open { opacity: 1; pointer-events: auto; transform: translateX(-50%) translateY(0); }
+.nav-drop-link { display: flex; align-items: center; gap: 10px; text-decoration: none; padding: 9px 10px; border-radius: 9px; transition: background .1s; }
+.nav-drop-link:hover { background: var(--surface2); }
+.nav-dl-icon { font-size: 18px; flex-shrink: 0; }
+.nav-dl-name { font-size: 13px; font-weight: 600; color: var(--text); line-height: 1.3; }
+.nav-dl-sub { font-size: 11px; color: var(--muted); }
+.nav-drop-sep { height: 1px; background: var(--border); margin: 5px 6px; }
+.nav-right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.nav-badge-pill { font-size: 11px; font-weight: 700; background: var(--accent-l); color: var(--accent); border: 1px solid var(--accent-m); padding: 4px 12px; border-radius: 99px; white-space: nowrap; }
+
+/* ── HERO ── */
+.page-hero {
+  padding: 88px 24px 52px;
+  background: linear-gradient(135deg, #fff 0%, #eff6ff 55%, #f0fdfa 100%);
+  border-bottom: 1px solid var(--border); position: relative; overflow: hidden;
+}
+.page-hero::before {
+  content: ''; position: absolute; inset: 0;
+  background-image: linear-gradient(rgba(37,99,235,.04) 1px, transparent 1px), linear-gradient(90deg, rgba(37,99,235,.04) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+.hero-inner { max-width: 920px; margin: 0 auto; position: relative; }
+.hero-tag {
+  display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; letter-spacing: .06em;
+  color: var(--accent); background: var(--accent-l); border: 1px solid var(--accent-m);
+  padding: 3px 12px; border-radius: 99px; margin-bottom: 12px;
+}
+h1 { font-size: clamp(24px, 4.2vw, 36px); font-weight: 800; color: var(--text); margin-bottom: 8px; }
+.hero-desc { font-size: 15px; color: var(--muted); margin-bottom: 20px; max-width: 66ch; }
+.hero-badges { display: flex; gap: 10px; flex-wrap: wrap; }
+.hero-badge {
+  display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700;
+  padding: 5px 13px; border-radius: 8px; background: var(--surface); border: 1px solid var(--border); box-shadow: var(--sh-sm);
+}
+.hero-badge.teal { color: var(--teal); border-color: rgba(13,148,136,.25); background: var(--teal-l); }
+.hero-badge.muted { color: var(--muted); }
+
+/* ── MAIN ── */
+main { max-width: 920px; margin: 0 auto; padding: 44px 24px 100px; }
+.section-hd { display: flex; align-items: center; gap: 14px; margin: 52px 0 18px; }
+.section-hd:first-child { margin-top: 0; }
+.section-icon { width: 42px; height: 42px; border-radius: 12px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 20px; border: 1px solid var(--border); box-shadow: var(--sh-sm); }
+.section-icon.blue   { background: var(--accent-l); }
+.section-icon.amber  { background: var(--amber-l); }
+.section-icon.teal   { background: var(--teal-l); }
+.section-icon.purple { background: var(--purple-l); }
+.section-icon.green  { background: var(--green-l); }
+.section-title { font-size: 17px; font-weight: 800; color: var(--text); }
+.section-sub   { font-size: 12.5px; color: var(--muted); margin-top: 1px; }
+
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 22px 24px; margin-bottom: 14px; box-shadow: var(--sh-sm); }
+.card-title { font-size: 14.5px; font-weight: 700; color: var(--text); margin-bottom: 10px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.card-body { font-size: 13.5px; color: var(--text2); line-height: 1.85; }
+.card-body p { margin-bottom: 8px; }
+.card-body p:last-child { margin-bottom: 0; }
+code, .mono { font-family: var(--mono); }
+
+/* 設計原則 */
+.tenet-list { display: flex; flex-direction: column; gap: 9px; margin-top: 12px; }
+.tenet { display: flex; gap: 12px; align-items: flex-start; background: var(--surface2); border: 1px solid var(--border); border-radius: 9px; padding: 11px 15px; }
+.tenet-num { flex-shrink: 0; width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 11px; font-weight: 800; display: flex; align-items: center; justify-content: center; margin-top: 1px; }
+.tenet-text { font-size: 12.5px; color: var(--text2); line-height: 1.7; }
+
+/* なぜJEV：Before/After */
+.why-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
+.why-col { border-radius: 10px; padding: 16px 18px; border: 1.5px solid; }
+.why-col.before { background: var(--red-l); border-color: rgba(220,38,38,.2); }
+.why-col.after  { background: var(--green-l); border-color: rgba(5,150,105,.2); }
+.why-label { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 8px; }
+.why-col.before .why-label { color: var(--red); }
+.why-col.after .why-label { color: var(--green); }
+.why-col p { font-size: 12.5px; color: var(--text2); line-height: 1.75; }
+@media (max-width: 680px) { .why-grid { grid-template-columns: 1fr; } }
+
+.sep-arrow { text-align: center; font-size: 20px; color: var(--muted); margin: 6px 0; }
+
+/* パイプライン図 */
+.pipeline { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 16px; }
+.pipe-step {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  border: 1.5px solid var(--accent-m); background: var(--accent-l); border-radius: 10px;
+  padding: 10px 14px; min-width: 100px; text-align: center;
+}
+.pipe-step.future { border-color: var(--border2); background: var(--surface2); opacity: .75; border-style: dashed; }
+.pipe-step b { font-size: 12.5px; color: var(--text); font-family: var(--mono); }
+.pipe-step small { font-size: 10px; color: var(--muted); }
+.pipe-arrow { color: var(--muted); font-size: 14px; flex-shrink: 0; }
+
+/* Stage 詳細カード */
+.stage-card { border-radius: 12px; border: 1.5px solid; padding: 18px 20px; margin-top: 16px; }
+.stage-card.sc1 { background: var(--accent-l); border-color: var(--accent-m); }
+.stage-card.sc2 { background: var(--teal-l); border-color: rgba(13,148,136,.3); }
+.stage-card.sc3 { background: var(--purple-l); border-color: rgba(124,58,237,.3); }
+.stage-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+.stage-pill { font-family: var(--mono); font-weight: 800; font-size: 13px; padding: 3px 10px; border-radius: 6px; background: #fff; }
+.sc1 .stage-pill { color: var(--accent); } .sc2 .stage-pill { color: var(--teal); } .sc3 .stage-pill { color: var(--purple); }
+.stage-health { font-family: var(--mono); font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 4px; background: var(--surface2); color: var(--muted); border: 1px solid var(--border); margin-left: auto; }
+.stage-goal { font-size: 13px; color: var(--text2); line-height: 1.8; margin-bottom: 10px; }
+.stage-sub { font-size: 11.5px; font-weight: 800; color: var(--text); margin: 12px 0 6px; text-transform: uppercase; letter-spacing: .04em; }
+.stage-points { display: flex; flex-direction: column; gap: 5px; }
+.stage-point { font-size: 12px; color: var(--text2); display: flex; gap: 7px; }
+.stage-point::before { content: '·'; font-weight: 800; color: var(--muted); flex-shrink: 0; }
+.outcome-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.outcome-chip { font-family: var(--mono); font-size: 10.5px; font-weight: 700; padding: 3px 9px; border-radius: 5px; background: #fff; border: 1px solid var(--border2); color: var(--text2); }
+
+/* 実例ボックス */
+.case-box { margin-top: 16px; background: #fff; border: 1px dashed var(--border2); border-radius: 10px; padding: 14px 16px; }
+.case-title { font-size: 12px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 10px; }
+.case-quote { font-family: var(--mono); font-size: 12px; background: var(--surface2); padding: 8px 12px; border-radius: 6px; margin-bottom: 10px; color: var(--text); }
+.case-flow { display: flex; flex-direction: column; gap: 6px; }
+.case-row { font-size: 12.5px; color: var(--text2); display: flex; gap: 8px; }
+.case-row .case-num { flex-shrink: 0; width: 18px; height: 18px; border-radius: 50%; background: var(--purple); color: #fff; font-size: 10px; font-weight: 800; display: flex; align-items: center; justify-content: center; margin-top: 1px; }
+
+/* 実行フック */
+.hook-flow { display: flex; flex-direction: column; gap: 0; margin-top: 14px; }
+.hook-row { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px dashed var(--border); font-size: 12.5px; }
+.hook-row:last-child { border-bottom: none; }
+.hook-action { font-family: var(--mono); font-weight: 700; font-size: 11px; padding: 3px 9px; border-radius: 5px; background: var(--accent-l); color: var(--accent); border: 1px solid var(--accent-m); flex-shrink: 0; min-width: 190px; }
+.hook-desc { color: var(--text2); }
+
+.gap-note { margin-top: 14px; font-size: 12px; color: var(--amber); background: var(--amber-l); border: 1px solid rgba(217,119,6,.2); border-radius: 9px; padding: 10px 14px; }
+
+.backlink-row { margin: 48px 0 0; padding-top: 20px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+.backlink { font-size: 13px; font-weight: 700; color: var(--accent); text-decoration: none; }
+.backlink:hover { text-decoration: underline; }
+.status-note { font-size: 11.5px; color: var(--muted); font-family: var(--mono); }
+
+footer { background: var(--text); color: rgba(255,255,255,.5); text-align: center; padding: 24px; font-size: 12.5px; }
+footer a { color: rgba(255,255,255,.75); text-decoration: none; }
+
+@media (max-width: 640px) {
+  main { padding: 32px 16px 80px; }
+  .page-hero { padding: 80px 16px 40px; }
+  .stage-health { margin-left: 0; }
+}
+
+/* ===== 2026-10-12 追加コンポーネント ===== */
+.ag-m { --ac: var(--accent); --acl: var(--accent-l); --acb: var(--accent-m); }
+.ag-n { --ac: var(--teal);   --acl: var(--teal-l);   --acb: rgba(13,148,136,.3); }
+.ag-p { --ac: var(--purple); --acl: var(--purple-l); --acb: rgba(124,58,237,.3); }
+.ag-a { --ac: var(--amber);  --acl: var(--amber-l);  --acb: rgba(217,119,6,.3); }
+.ag-r { --ac: var(--red);    --acl: var(--red-l);    --acb: rgba(220,38,38,.25); }
+.ag-g { --ac: var(--green);  --acl: var(--green-l);  --acb: rgba(5,150,105,.3); }
+
+/* アーキテクチャ図 */
+.arch { display: flex; flex-direction: column; align-items: center; gap: 6px; margin-top: 6px; }
+.arch-row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; width: 100%; }
+.arch-box { border: 1.5px solid var(--acb, var(--border2)); background: var(--acl, var(--surface2)); border-radius: 10px; padding: 9px 14px; text-align: center; min-width: 150px; flex: 1 1 0; max-width: 250px; }
+.arch-box b { display: block; font-size: 13px; color: var(--ac, var(--text)); }
+.arch-box small { display: block; font-size: 10.5px; color: var(--muted); line-height: 1.5; }
+.arch-box.dashed { border-style: dashed; opacity: .8; }
+.arch-dm { display: inline-block; margin-top: 5px; font-family: var(--mono); font-size: 9.5px; font-weight: 700; color: #fff; background: var(--ac, var(--muted)); border-radius: 4px; padding: 1px 6px; }
+.arch-arrow { font-size: 12px; color: var(--muted); font-weight: 700; }
+.arch-arrow span { font-family: var(--mono); font-size: 10.5px; background: var(--surface2); border: 1px solid var(--border); border-radius: 5px; padding: 1px 7px; margin-left: 6px; font-weight: 600; }
+
+/* 横比較テーブル */
+.cmp-wrap { overflow-x: auto; margin-top: 4px; }
+.cmp-tbl { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 12.5px; min-width: 680px; }
+.cmp-tbl th, .cmp-tbl td { padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; text-align: left; line-height: 1.7; color: var(--text2); }
+.cmp-tbl thead th { font-size: 13px; font-weight: 800; border-bottom: 2px solid var(--acb, var(--border2)); color: var(--ac, var(--text)); background: var(--acl, var(--surface2)); }
+.cmp-tbl thead th:first-child { background: var(--surface); }
+.cmp-tbl tbody th { width: 120px; font-size: 11.5px; font-weight: 800; color: var(--muted); white-space: nowrap; }
+.cmp-tbl tr:last-child td, .cmp-tbl tr:last-child th { border-bottom: none; }
+.cmp-tbl ul { padding-left: 15px; }
+.cmp-tbl li { margin-bottom: 2px; }
+.cmp-tbl tr.hl td { background: #fcfcff; }
+
+/* Use Case グリッド */
+.uc-flow { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; font-size: 12px; color: var(--muted); }
+.uc-flow b { color: var(--text); font-size: 12px; border: 1px solid var(--border2); background: var(--surface); border-radius: 6px; padding: 3px 9px; }
+.uc-grid { display: grid; grid-template-columns: 112px repeat(3, 1fr); gap: 8px; }
+.uc-head { font-size: 13px; font-weight: 800; color: var(--ac); background: var(--acl); border: 1.5px solid var(--acb); border-radius: 9px; padding: 8px 12px; text-align: center; }
+.uc-rowlabel { display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 8px 4px; }
+.uc-rowlabel b { font-size: 13px; color: var(--text); }
+.uc-rowlabel small { font-size: 10.5px; color: var(--muted); line-height: 1.5; }
+.uc-num { width: 24px; height: 24px; border-radius: 50%; background: var(--text); color: #fff; font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center; margin-bottom: 4px; }
+.uc-cell { background: var(--surface); border: 1px solid var(--border); border-top: 3px solid var(--ac); border-radius: 9px; padding: 11px 12px; font-size: 12px; color: var(--text2); line-height: 1.65; }
+.uc-stage { font-family: var(--mono); font-size: 11px; font-weight: 800; color: var(--ac); background: var(--acl); border-radius: 5px; padding: 2px 7px; display: inline-block; margin-bottom: 7px; word-break: break-all; }
+.uc-k { font-size: 10px; font-weight: 800; color: var(--muted); letter-spacing: .05em; margin: 7px 0 2px; }
+.uc-k:first-of-type { margin-top: 0; }
+.qchips { display: flex; flex-wrap: wrap; gap: 4px; }
+.qchip { font-family: var(--mono); font-size: 10px; font-weight: 600; background: var(--surface2); border: 1px solid var(--border); border-radius: 4px; padding: 1px 6px; color: var(--text); }
+.qchip.out { background: var(--acl); border-color: var(--acb); color: var(--ac); }
+.uc-ex { margin-top: 8px; font-size: 11.5px; background: var(--surface2); border-radius: 6px; padding: 6px 8px; color: var(--text2); }
+.uc-ex::before { content: '例 '; font-weight: 800; color: var(--ac); }
+.uc-mobile-tag { display: none; }
+@media (max-width: 860px) {
+  .uc-grid { grid-template-columns: 1fr; }
+  .uc-head, .uc-corner { display: none; }
+  .uc-rowlabel { flex-direction: row; align-items: center; gap: 8px; margin-top: 10px; border-bottom: 2px solid var(--text); }
+  .uc-rowlabel .uc-num { margin: 0; }
+  .uc-mobile-tag { display: inline-block; font-size: 10.5px; font-weight: 800; color: var(--ac); margin-left: 6px; }
+}
+
+/* 設計特徴 */
+.feat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
+.feat { background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+.feat b { font-size: 13px; display: block; margin-bottom: 4px; color: var(--text); }
+.feat p { font-size: 12px; color: var(--text2); line-height: 1.7; }
+.sub-hd { font-size: 13px; font-weight: 800; color: var(--text); margin: 4px 0 10px; display: flex; align-items: center; gap: 8px; }
+.sub-hd::before { content: ''; width: 4px; height: 15px; border-radius: 2px; background: var(--accent); }
+
+.collab { display: flex; flex-direction: column; gap: 0; margin-top: 4px; }
+.collab-step { display: grid; grid-template-columns: 130px 1fr; gap: 12px; align-items: start; padding: 9px 0; border-bottom: 1px dashed var(--border); }
+.collab-step:last-child { border-bottom: none; }
+.collab-who { font-size: 11.5px; font-weight: 800; color: var(--ac); background: var(--acl); border: 1px solid var(--acb); border-radius: 6px; padding: 4px 8px; text-align: center; }
+.collab-what { font-size: 12.5px; color: var(--text2); line-height: 1.7; }
+@media (max-width: 600px) { .collab-step { grid-template-columns: 1fr; gap: 4px; } }
+.rule-list { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
+.rule { font-size: 12px; color: var(--text2); display: flex; gap: 8px; align-items: flex-start; }
+.rule::before { content: '✓'; color: var(--green); font-weight: 800; flex-shrink: 0; }
+.rule.no::before { content: '✕'; color: var(--red); }
+.ok-note { margin-top: 14px; font-size: 12px; color: var(--green); background: var(--green-l); border: 1px solid rgba(5,150,105,.2); border-radius: 9px; padding: 10px 14px; }
+
+/* ===== Robot Skill ページ ===== */
+.concept-tbl tbody th { width: 130px; }
+.lvl-tag { display: inline-block; font-family: var(--mono); font-size: 10px; font-weight: 800; padding: 1px 7px; border-radius: 4px; color: #fff; background: var(--ac); margin-bottom: 3px; }
+.hier { display: flex; flex-direction: column; gap: 4px; }
+.hier-node { border: 1.5px solid var(--acb); background: var(--acl); border-radius: 9px; padding: 8px 12px; font-size: 12.5px; color: var(--text2); }
+.hier-node b { color: var(--ac); font-family: var(--mono); margin-right: 6px; }
+.hier-l1 { margin-left: 0; } .hier-l2 { margin-left: 22px; } .hier-l3 { margin-left: 44px; } .hier-l4 { margin-left: 66px; }
+.hier-note { font-size: 10.5px; color: var(--muted); margin-left: 6px; }
+.side-box { border: 1px dashed var(--border2); border-radius: 9px; padding: 10px 12px; font-size: 12px; color: var(--text2); background: #fff; }
+.two-col { display: grid; grid-template-columns: 1.4fr 1fr; gap: 14px; }
+@media (max-width: 760px) { .two-col { grid-template-columns: 1fr; } .hier-l2 { margin-left: 12px; } .hier-l3 { margin-left: 24px; } .hier-l4 { margin-left: 36px; } }
+
+.legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 11.5px; color: var(--muted); margin-bottom: 12px; }
+.st { display: inline-flex; align-items: center; gap: 4px; font-size: 10.5px; font-weight: 700; white-space: nowrap; padding: 1px 7px; border-radius: 99px; border: 1px solid; }
+.st.reg { color: var(--green); background: var(--green-l); border-color: rgba(5,150,105,.3); }
+.st.ali { color: var(--accent); background: var(--accent-l); border-color: var(--accent-m); }
+.st.hold { color: var(--amber); background: var(--amber-l); border-color: rgba(217,119,6,.3); }
+.st.none { color: var(--muted); background: var(--surface2); border-color: var(--border2); }
+.cat-card { border: 1px solid var(--border); border-radius: 12px; background: var(--surface); margin-bottom: 12px; overflow: hidden; box-shadow: var(--sh-sm); }
+.cat-hd { display: flex; align-items: center; gap: 10px; padding: 10px 16px; background: var(--acl); border-bottom: 1px solid var(--acb); }
+.cat-hd b { font-size: 14px; color: var(--ac); }
+.cat-hd small { font-size: 11.5px; color: var(--muted); }
+.cat-hd .cnt { margin-left: auto; font-family: var(--mono); font-size: 11px; font-weight: 800; color: var(--ac); }
+.sk-tbl { width: 100%; border-collapse: collapse; font-size: 12px; }
+.sk-tbl th { font-size: 10.5px; color: var(--muted); font-weight: 800; text-align: left; padding: 6px 12px; background: var(--surface2); border-bottom: 1px solid var(--border); }
+.sk-tbl td { padding: 7px 12px; border-bottom: 1px solid var(--border); vertical-align: top; color: var(--text2); line-height: 1.6; }
+.sk-tbl tr:last-child td { border-bottom: none; }
+.sk-tbl td:first-child { font-family: var(--mono); font-weight: 700; color: var(--text); white-space: nowrap; font-size: 11.5px; }
+.sk-tbl .old { display: block; font-size: 10px; color: var(--muted); font-weight: 500; }
+.cat-wrap { overflow-x: auto; }
+.cat-wrap .sk-tbl { min-width: 640px; }
+
+.anat { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.anat-item { border-radius: 10px; border: 1.5px solid var(--acb); background: var(--acl); padding: 10px 12px; }
+.anat-item .ak { font-family: var(--mono); font-weight: 800; font-size: 12.5px; color: var(--ac); }
+.anat-item .aq { font-size: 11.5px; color: var(--text); font-weight: 700; margin: 3px 0 5px; }
+.anat-item .as { font-size: 10.5px; color: var(--muted); line-height: 1.55; }
+.anat-item .as code { font-size: 10px; background: #fff; border-radius: 3px; padding: 0 3px; }
+@media (max-width: 820px) { .anat { grid-template-columns: 1fr 1fr; } }
+
+.filter-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 14px; }
+.fbtn { font-family: inherit; font-size: 11.5px; font-weight: 700; padding: 5px 12px; border-radius: 99px; border: 1px solid var(--border2); background: var(--surface); color: var(--text2); cursor: pointer; }
+.fbtn.on { background: var(--text); color: #fff; border-color: var(--text); }
+.sk-cards { display: grid; align-items: start; grid-template-columns: repeat(auto-fill, minmax(410px, 1fr)); gap: 12px; }
+@media (max-width: 520px) { .sk-cards { grid-template-columns: 1fr; } }
+.skc { background: var(--surface); border: 1px solid var(--border); border-top: 3px solid var(--ac); border-radius: 11px; padding: 12px 14px; box-shadow: var(--sh-sm); }
+.skc-hd { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+.skc-name { font-family: var(--mono); font-weight: 800; font-size: 13.5px; color: var(--text); }
+.skc-alias { font-family: var(--mono); font-size: 10.5px; color: var(--ac); background: var(--acl); border-radius: 4px; padding: 0 6px; }
+.skc-risk { margin-left: auto; font-size: 10px; font-weight: 700; color: var(--muted); border: 1px solid var(--border); border-radius: 4px; padding: 0 6px; }
+.skc-row { display: grid; grid-template-columns: 92px 1fr; gap: 8px; padding: 5px 0; border-top: 1px dashed var(--border); font-size: 11.5px; color: var(--text2); line-height: 1.6; }
+.skc-k { font-size: 10px; font-weight: 800; letter-spacing: .02em; padding-top: 2px; }
+.skc-k.w { color: var(--accent); } .skc-k.h { color: var(--teal); } .skc-k.d { color: var(--purple); } .skc-k.e { color: var(--amber); } .skc-k.r { color: var(--red); }
+.skc code { font-size: 10.5px; background: var(--surface2); border-radius: 3px; padding: 0 4px; }
+.skc .q { display: block; margin-bottom: 2px; }
+.skc .q code { color: var(--purple); background: var(--purple-l); }
+.fail { display: block; margin-bottom: 2px; }
+.fail code:first-child { color: var(--red); background: var(--red-l); }
+.common-q { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 6px; margin-top: 8px; }
+.common-q div { font-size: 11.5px; color: var(--text2); background: var(--surface2); border: 1px solid var(--border); border-radius: 7px; padding: 6px 9px; }
+.common-q code { font-size: 10.5px; color: var(--purple); font-weight: 700; }
+
+/* ===== 2026-10-21 Lower / Upper ページ共通 ===== */
+.toc { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
+.toc a { font-size: 11.5px; font-weight: 700; text-decoration: none; color: var(--text2); background: var(--surface); border: 1px solid var(--border); border-radius: 99px; padding: 4px 11px; box-shadow: var(--sh-sm); }
+.toc a:hover { border-color: var(--accent-m); color: var(--accent); }
+.part-div { display: flex; align-items: center; gap: 14px; margin: 64px 0 6px; }
+.part-div .pl { flex: 1; height: 1px; background: var(--border2); }
+.part-div .pt { font-size: 12px; font-weight: 800; letter-spacing: .08em; color: var(--muted); background: var(--surface2); border: 1px solid var(--border); border-radius: 99px; padding: 4px 14px; white-space: nowrap; }
+.part-div + .section-hd { margin-top: 22px; }
+.section-hd { scroll-margin-top: 72px; }
+.pos-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.pos-col { border-radius: 11px; border: 1.5px solid var(--acb); background: var(--acl); padding: 14px 16px; }
+.pos-col.cur { box-shadow: 0 0 0 3px var(--acb); }
+.pos-col h4 { font-size: 14px; color: var(--ac); margin-bottom: 6px; display: flex; align-items: center; gap: 8px; }
+.pos-col h4 .here { font-size: 10px; font-weight: 800; color: #fff; background: var(--ac); border-radius: 4px; padding: 1px 7px; }
+.pos-col p { font-size: 12.5px; color: var(--text2); line-height: 1.7; }
+.pos-col a { color: var(--ac); font-weight: 700; font-size: 12px; text-decoration: none; }
+@media (max-width: 680px) { .pos-grid { grid-template-columns: 1fr; } }
+
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-inner">
+    <a class="nav-logo" href="../../../plan-fy26.html">
+      <div class="nav-logo-icon">🧠</div>
+      <span class="nav-logo-sep">/</span>
+      <span class="nav-logo-text">FY26 Plan</span>
+    </a>
+    <div class="nav-item"><a class="nav-btn" href="../../../plan-fy26.html">ホームページ</a></div>
+    <div class="nav-item"><a class="nav-btn" href="../../../todo.html">進捗</a></div>
+    <div class="nav-item">
+      <button class="nav-btn" data-nav="vision">ビジョン <span class="nav-caret">▾</span></button>
+      <div class="nav-drop" id="nav-vision">
+        <a class="nav-drop-link" href="../../../demo.html">
+          <span class="nav-dl-icon">🎯</span>
+          <div><div class="nav-dl-name">デモ詳細</div><div class="nav-dl-sub">デモシナリオ・要件マップ</div></div>
+        </a>
+        <div class="nav-drop-sep"></div>
+        <a class="nav-drop-link" href="../../../disscussion/arm-demo-level123-ja.html">
+          <span class="nav-dl-icon">🦾</span>
+          <div><div class="nav-dl-name">マニピュレーション実証ロードマップ</div><div class="nav-dl-sub">アーム Demo Level 1-3 分類</div></div>
+        </a>
+        <a class="nav-drop-link" href="../../../disscussion/move-base-level123-ja.html">
+          <span class="nav-dl-icon">🤖</span>
+          <div><div class="nav-dl-name">ナビゲーション Level 1-3 分類</div><div class="nav-dl-sub">自律移動設計方針</div></div>
+        </a>
+      </div>
+    </div>
+    <div class="nav-item"><a class="nav-btn" href="../../others-nav.html">その他</a></div>
+    <div class="nav-right">
+      <span class="nav-badge-pill">🧩 Agent Design — Lower Side</span>
+    </div>
+  </div>
+</nav>
+
+<div class="page-hero">
+  <div class="hero-inner">
+    <div class="hero-tag">🧩 Agent Design — Lower Side Agent</div>
+    <h1>⚙️ Lower Side Agent 設計</h1>
+    <p class="hero-desc">ロボットに密着した下位層の Agent 群。Mission Agent が Task を編成し、Navigation / Perception（/ Arm）Agent が領域ごとに Task を Robot Skill の呼び出しへ深化する。判断は Decision Model（JEV）の型付き回答、実行と安全ゲートは code が担い、上位の汎用 Agent が使っても安定して動く「ロボット側の受け皿」になる。</p>
+    <div class="hero-badges">
+      <span class="hero-badge teal">⚙️ 3 Agent × 3 Stage</span>
+      <span class="hero-badge muted">目標 Robot Skill 53 項目 ／ 実行時の呼び出し可能名 34</span>
+      <span class="hero-badge muted">更新：2026-10-21</span>
+    </div>
+  </div>
+</div>
+
+<main>
+
+  <div class="card">
+    <div class="card-title">🧭 2 層構成の中での位置づけ</div>
+    <div class="pos-grid">
+      <div class="pos-col ag-p"><h4>🧠 Upper Side Agent</h4><p>Codex / Claude 等の汎用 Agent。Agent Skill（long_running_task・recovery_investigation 等）で、長期タスクの分解・監督や未知障害の調査を担う。</p><a href="../upper-side-agent/upper-side-agent-design-ja.html">Upper Side Agent 設計へ →</a></div>
+      <div class="pos-col ag-n cur"><h4>⚙️ Lower Side Agent <span class="here">このページ</span></h4><p>Mission / Navigation / Perception / Arm Agent と Robot Skill。上位からの Mission を有界・検証可能な実行に変え、結果を SATISFIED / PARTIAL / UNMET などで返す。</p></div>
+    </div>
+    <div class="toc" style="margin-top:14px">
+      <a href="#concept">1. 核心概念</a><a href="#overview">2. Agent 概覧</a><a href="#dm">3. Decision Model 使用場面</a><a href="#feature">4. 設計特徴</a><a href="#classify">5. Robot Skill 分類</a><a href="#internal">6. Robot Skill 内部設計</a>
+    </div>
+  </div>
+
+  <div class="part-div"><span class="pl"></span><span class="pt">PART A ｜ 概念と Agent 構成</span><span class="pl"></span></div>
+
+  <!-- 1. 核心概念 -->
+  <div class="section-hd" id="concept">
+    <div class="section-icon blue">📐</div>
+    <div>
+      <div class="section-title">1. 核心概念の定義</div>
+      <div class="section-sub">Mission / Task / Agent Skill / Robot Skill / Step の区別</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="cmp-wrap">
+      <table class="cmp-tbl concept-tbl">
+        <thead><tr><th></th><th>定義</th><th>責任者・職責</th><th>呼び出し関係</th><th>例</th></tr></thead>
+        <tbody>
+          <tr class="ag-m"><th><span class="lvl-tag">L1</span><br>Mission</th>
+            <td>1 回のユーザー要求。提出から完了・取消・失敗まで</td>
+            <td>Mission Agent。計画には直接 Step と委派 Task を含められる</td>
+            <td>Task を owner Agent へ委派、前提チェックは直接 Step として呼ぶ</td>
+            <td class="mono" style="font-size:11.5px">go to shelf 06, then find red box, and touch blue dot</td></tr>
+          <tr class="ag-n"><th><span class="lvl-tag">L2</span><br>Task</th>
+            <td>独立した目標と完了条件を持つ任務（12 種の Task Type）</td>
+            <td>担当 Agent が実行時に解釈し、実行計画を生成。単純な Task は固定 1 Step でもよい</td>
+            <td>複雑な Task は子 Task を委派可（例：Navigation → Perception）。循環委派は禁止</td>
+            <td>shelf 06 へ到達／red box を探す／blue dot に触れる</td></tr>
+          <tr class="ag-p"><th><span class="lvl-tag">—</span><br>Agent Skill</th>
+            <td>Agent が参照する知識・手順パッケージ（SKILL.md 形式）</td>
+            <td><a href="../upper-side-agent/upper-side-agent-design-ja.html" style="color:var(--purple);font-weight:700;text-decoration:none">Upper Side Agent</a>（Codex / Claude 等）が読み、ロボット向けの作業手順を安定させる。ロボット実行能力ではない</td>
+            <td><strong>Robot Skill とは別物</strong>。Robot Skill カタログに登録されず、Step として呼ばれない</td>
+            <td class="mono" style="font-size:11.5px">long_running_task, recovery_investigation</td></tr>
+          <tr class="ag-g"><th><span class="lvl-tag">L3</span><br>Robot Skill</th>
+            <td>Agent が呼べる実行能力。引数を検証でき、過程を観測でき、取消できる。動作・照会・検査・組合せ手順を含む</td>
+            <td>能力の<strong>定義</strong>（Skill Catalog：引数・前提・効果・失敗語義・監督問題）</td>
+            <td>同じ Skill を複数 Agent が何度でも呼べる。組合せ Skill の内部呼び出しは child_step_id で記録</td>
+            <td class="mono" style="font-size:11.5px">goto_pose, capture_observation, search_at_place</td></tr>
+          <tr class="ag-a"><th><span class="lvl-tag">L4</span><br>Step</th>
+            <td>1 回の具体的な実行。= Robot Skill の 1 回の呼び出し<strong>インスタンス</strong></td>
+            <td>Mission スケジューラが実行。Task 内の Step は task step</td>
+            <td>mission_id・task_id（直接 Step は空）・step_id・attempt_id で位置を特定</td>
+            <td>set_camera_pose を 1 回呼ぶ</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="two-col">
+      <div>
+        <div class="sub-hd">層構造と呼び出し関係</div>
+        <div class="hier">
+          <div class="hier-node hier-l1 ag-m"><b>Mission</b>go to shelf 06, then find red box …</div>
+          <div class="hier-node hier-l2 ag-a"><b>Step</b>await_robot_auto_mode <span class="hier-note">Mission の直接 Step</span></div>
+          <div class="hier-node hier-l2 ag-n"><b>Task</b>navigate_to(shelf_06) <span class="hier-note">owner = Navigation</span></div>
+          <div class="hier-node hier-l3 ag-a"><b>Step</b>resolve_semantic_target → … → goto_pose</div>
+          <div class="hier-node hier-l3 ag-n"><b>子 Task</b>search_object(棚番 06) <span class="hier-note">owner = Perception</span></div>
+          <div class="hier-node hier-l4 ag-a"><b>Step</b>search_at_place <span class="hier-note">組合せ Skill：九視角 × 検出 = child_step</span></div>
+          <div class="hier-node hier-l2 ag-n"><b>Task</b>search_object(red box) <span class="hier-note">owner = Perception</span></div>
+          <div class="hier-node hier-l2 ag-n"><b>Task</b>interact_with_object(blue dot, touch) <span class="hier-note">owner = Arm</span></div>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <div class="sub-hd">混同しやすい区別</div>
+        <div class="side-box"><strong>Skill ＝ 能力の定義、Step ＝ 呼び出し実例。</strong>設定ではスキル名と step 実例 ID を別々に保存する。</div>
+        <div class="side-box"><strong>Task と組合せ Skill の差は動作数ではない。</strong>Task は目標と完了条件（語義判断・人への質問あり）。組合せ Skill は選定済みの手順（境界と結果契約が明確）。「red box を探す」は Task、「fixed_nine_views で採集し指定 pipeline で検出」は search_at_place。</div>
+        <div class="side-box"><strong>Agent ＝ 領域の責任モジュール</strong>（Mission / Navigation / Perception / Arm）。内部の判断段階 <span class="mono">command_parse</span> 等は <strong>JEV Stage</strong> であり、Task でも Robot Skill でもない。</div>
+        <div class="side-box">「Mission Step」という概念は使わない。</div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- 2. Agent 概覧 -->
+  <div class="section-hd" id="overview">
+    <div class="section-icon blue">🗺️</div>
+    <div>
+      <div class="section-title">1. Agent 概覧</div>
+      <div class="section-sub">Decision Model 接続後のアーキテクチャと、3 Agent の横比較</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">🏗️ アーキテクチャ</div>
+    <div class="arch">
+      <div class="arch-row"><div class="arch-box"><b>Human</b><small>自然言語コマンド ／ 確認・選択の回答</small></div></div>
+      <div class="arch-arrow">↓ <span>Mission</span></div>
+      <div class="arch-row">
+        <div class="arch-box ag-m" style="max-width:420px"><b>Mission Agent</b><small>TaskGraph 編成・依存管理・人／Recovery の窓口</small><span class="arch-dm">DM: command_parse · plan_review · step_supervision</span></div>
+      </div>
+      <div class="arch-arrow">↓ <span>Task 委派（kind=task, owner）</span></div>
+      <div class="arch-row">
+        <div class="arch-box ag-n"><b>Navigation Agent</b><small>navigate_to</small><span class="arch-dm">DM: navigation_*</span></div>
+        <div class="arch-box ag-p"><b>Perception Agent</b><small>search_object · observe_scene</small><span class="arch-dm">DM: perception_*</span></div>
+        <div class="arch-box ag-a dashed"><b>Arm Agent</b><small>interact / manipulate（拡張中）</small><span class="arch-dm">DM: 設計案</span></div>
+      </div>
+      <div class="arch-arrow">↓ <span>Step = Robot Skill 呼び出し（kind=skill）</span></div>
+      <div class="arch-row"><div class="arch-box ag-g" style="max-width:520px"><b>Robot Skill（共有 Mission スケジューラで実行）</b><small>resolve_semantic_target · goto_pose · set_camera_pose · search_at_place …　→ Robot</small></div></div>
+    </div>
+    <div class="gap-note" style="color:var(--text2);background:var(--surface2);border-color:var(--border)">💡 Navigation は到達後の身元確認を Perception の<strong>子 Task</strong>として委派できる（同じ Mission・parent_task_id 付き）。Perception は底盤を動かさない。Recovery 要求は Mission 経由のみ。</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">⚖️ 3 Agent 横比較</div>
+    <div class="cmp-wrap">
+      <table class="cmp-tbl">
+        <thead><tr>
+          <th></th>
+          <th class="ag-m">🧭 Mission Agent</th>
+          <th class="ag-n">🚩 Navigation Agent</th>
+          <th class="ag-p">👁️ Perception Agent</th>
+        </tr></thead>
+        <tbody>
+          <tr><th>定位</th>
+            <td>1 回のユーザー要求（Mission）全体の責任者</td>
+            <td><span class="mono">navigate_to</span> Task の owner。目的地・接近関係・到達条件の責任者</td>
+            <td><span class="mono">search_object</span> / <span class="mono">observe_scene</span> Task の owner。「見る・認識する」の責任者</td></tr>
+          <tr><th>核心職責</th>
+            <td><ul><li>コマンド → TaskGraph（直接 Step ＋ 委派 Task）</li><li>Task の順序・依存の管理</li><li>継続・Recovery・人への確認・取消</li></ul></td>
+            <td><ul><li>目標実体・region / point・視覚確認要否の確定</li><li>ルール適用と有序 Robot Skill の生成</li><li>実経路の審査、到達と身元確認を分けて報告</li></ul></td>
+            <td><ul><li>要求を物体 / 色 / OCR / 関係に分解</li><li>能力照合と採集計画（1 回採集・複数チェック）</li><li>結果の集約（all / any・不足の保持）</li></ul></td></tr>
+          <tr><th>入力</th>
+            <td>ユーザーコマンド、登録 Task Type（12 種）、デフォルト方針、各 Task の結果</td>
+            <td>navigate_to Task、semantic_map（実体・標定 pose・approach）、navigation_rules、Nav2 実経路</td>
+            <td>Task の原文片段・語彙選択肢、能力設定（provider / 類別 / HSV / OCR）、requirements・checks</td></tr>
+          <tr><th>出力</th>
+            <td>TaskGraph、Mission 結果（SATISFIED / PARTIAL / FAILED 等）</td>
+            <td>有序 Skill（resolve → 静止 → カメラ帰位 → AUTO → 定位 → goto_pose → [search_object 子 Task]）、<span class="mono">navigation_arrival</span> ＋ <span class="mono">visual_confirmation</span></td>
+            <td><span class="mono">search_at_place</span>（checks / aggregation / unresolved_requirements）、FOUND / NOT_FOUND / PARTIAL / UNSUPPORTED / EXECUTION_ERROR / CANCELLED</td></tr>
+          <tr class="hl"><th>Decision Model の役割</th>
+            <td>タスク形状・依存の判断、JEV と Classic のプラン比較、異常時の次アクション提案</td>
+            <td>目標束縛の確認、語義計画・実経路の execute / ask_human、異常時監督。<strong>座標の生成・ルール免除は不可</strong></td>
+            <td>語義要求の分解、check ごとの能力適合判断、異常時監督。<strong>画像は見ない・モデルや角度を生成しない</strong></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+
+  <!-- 3. Decision Model 使用場面 -->
+  <div class="section-hd" id="dm">
+    <div class="section-icon teal">🧩</div>
+    <div>
+      <div class="section-title">2. Decision Model 使用場面</div>
+      <div class="section-sub">各 Agent の 3 つの典型 Use Case を同じ処理フローで横比較</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="uc-flow">共通フロー：<b>① 解析</b>→<b>② 計画審査</b>→ 実行（確定的・正常時は DM を呼ばない）→<b>③ 異常監督</b></div>
+    <div class="uc-grid">
+      <div class="uc-corner"></div>
+      <div class="uc-head ag-m">🧭 Mission</div>
+      <div class="uc-head ag-n">🚩 Navigation</div>
+      <div class="uc-head ag-p">👁️ Perception</div>
+
+      <!-- ① -->
+      <div class="uc-rowlabel"><div class="uc-num">1</div><b>解析</b><small>何をすべきか確定</small></div>
+      <div class="uc-cell ag-m"><span class="uc-mobile-tag">Mission</span>
+        <span class="uc-stage">command_parse</span>
+        <div class="uc-k">触発条件</div>ユーザーコマンド受信時（robot health 不要）
+        <div class="uc-k">判断内容</div><div class="qchips"><span class="qchip">is_robot_command</span><span class="qchip">command_shape</span><span class="qchip">sequence_step_count</span><span class="qchip">step_task_type</span><span class="qchip">subgoal_dependency_policy</span></div>
+        <div class="uc-k">実行結果</div><div class="qchips"><span class="qchip out">accepted → TaskGraph</span><span class="qchip out">ask_human</span><span class="qchip out">ask_thinking_llm</span><span class="qchip out">unsupported</span></div>
+        <div class="uc-ex">go to shelf 06, then find red box, and touch blue dot → Step <span class="mono">await_robot_auto_mode</span> ＋ Task navigate_to / search_object / interact_with_object</div>
+      </div>
+      <div class="uc-cell ag-n"><span class="uc-mobile-tag">Navigation</span>
+        <span class="uc-stage">navigation_command_parse</span>
+        <div class="uc-k">触発条件</div>Mission が navigate_to Task を実行する時点で委派
+        <div class="uc-k">判断内容</div><div class="qchips"><span class="qchip">goal_binding: matched / ask_human</span><span class="qchip">goal_kind: region / point</span><span class="qchip">visual_confirmation: required / not_required / ask_human</span></div>
+        <div class="uc-k">実行結果</div>一致 → 計画へ／地図欠落・未知・未標定 → 運動計画を作らず質問
+        <div class="uc-ex">同名の門が 2 つ → 同じ Task 内で人に選択を求める（mission_id + wait_id、新しい go to コマンドは作らない）</div>
+      </div>
+      <div class="uc-cell ag-p"><span class="uc-mobile-tag">Perception</span>
+        <span class="uc-stage">perception_command_parse</span>
+        <div class="uc-k">触発条件</div>search_object / observe_scene Task 受領時（健康スナップショット不要）
+        <div class="uc-k">判断内容</div><div class="qchips"><span class="qchip">coverage</span><span class="qchip">relation: all / any</span><span class="qchip">unit_count</span><span class="qchip">kind_i</span><span class="qchip">object_i</span><span class="qchip">color_i</span></div>
+        <div class="uc-k">実行結果</div>Primary は合法な選択を採用／AND・OR 混在や数の不一致は澄清
+        <div class="uc-ex">red bottle → 2 要求を同一実例の複合チェックに／cup or bottle → any の 2 チェック</div>
+      </div>
+
+      <!-- ② -->
+      <div class="uc-rowlabel"><div class="uc-num">2</div><b>計画審査</b><small>実行してよいか</small></div>
+      <div class="uc-cell ag-m"><span class="uc-mobile-tag">Mission</span>
+        <span class="uc-stage">plan_review</span>
+        <div class="uc-k">触発条件</div>ロボット動作開始前（TaskGraph を審査、領域内部の SkillCall は平坦化しない）
+        <div class="uc-k">判断内容</div><div class="qchips"><span class="qchip">plan_covers_all_subgoals</span><span class="qchip">step_order_correct</span><span class="qchip">uses_supported_skills</span><span class="qchip">slot_defaults_reasonable</span><span class="qchip">plan_source_decision</span></div>
+        <div class="uc-k">実行結果</div><div class="qchips"><span class="qchip out">use_jev_plan</span><span class="qchip out">use_classic_plan</span><span class="qchip out">ask_human</span><span class="qchip out">reject</span></div>
+        <div class="uc-ex">JEV と Classic のプランを比較できる唯一の stage</div>
+      </div>
+      <div class="uc-cell ag-n"><span class="uc-mobile-tag">Navigation</span>
+        <span class="uc-stage">navigation_plan_review</span>
+        <div class="uc-k">触発条件</div><strong>semantic</strong>：計画確定時（物理経路なし）／<strong>computed_path</strong>：goto_pose が経路を取得した後・発進前（再帰区間・代替目標も毎回）
+        <div class="uc-k">判断内容</div><div class="qchips"><span class="qchip">decision: execute / ask_human</span><span class="qchip">route_strategy: 実装済み策略 / ask_human</span></div>
+        <div class="uc-k">実行結果</div>execute → goal 発行／拒否 → 運動しない。deny_destination はコードが拒否し JEV は免除不可
+        <div class="uc-ex">正門メンテナンス規則 → 黙って別の門へ変えず RULE_BLOCKED</div>
+      </div>
+      <div class="uc-cell ag-p"><span class="uc-mobile-tag">Perception</span>
+        <span class="uc-stage">perception_plan_review</span>
+        <div class="uc-k">触発条件</div>requirements・checks の編成後、採集前（コードが先に能力照合）
+        <div class="uc-k">判断内容</div><div class="qchips"><span class="qchip">check_i_compatible: supported / unsupported / unclear</span><span class="qchip">decision: execute / ask_human</span></div>
+        <div class="uc-k">実行結果</div>実行可能分だけ実行 → PARTIAL ＋ 不足を返す／全く不可 → 人へ（置換案は「目標が変わる」と明示）
+        <div class="uc-ex">red box → red のみ検出し box は不足として保持。suitcase へ自動置換しない</div>
+      </div>
+
+      <!-- ③ -->
+      <div class="uc-rowlabel"><div class="uc-num">3</div><b>異常監督</b><small>失敗後どうするか</small></div>
+      <div class="uc-cell ag-m"><span class="uc-mobile-tag">Mission</span>
+        <span class="uc-stage">step_supervision</span>
+        <div class="uc-k">触発条件</div>Task 内で処理しきれない error / timeout / NEEDS_HUMAN / stall のみ。Task 境界では task_outcome_review
+        <div class="uc-k">判断内容</div><div class="qchips"><span class="qchip">failure_category</span><span class="qchip">needs_recovery_agent</span><span class="qchip">failure_blocks_current_subgoal</span><span class="qchip">next_subgoal_still_meaningful</span><span class="qchip">continue_requires_human</span></div>
+        <div class="uc-k">実行結果</div><div class="qchips"><span class="qchip out">continue_next_step</span><span class="qchip out">retry</span><span class="qchip out">call_recovery_agent</span><span class="qchip out">ask_human</span><span class="qchip out">stop_failed</span></div>
+        <div class="uc-ex">find shelf_label_99, then set pose home regardless → NOT_FOUND でも home 実行、Mission PARTIAL、監督 0 回</div>
+      </div>
+      <div class="uc-cell ag-n"><span class="uc-mobile-tag">Navigation</span>
+        <span class="uc-stage">navigation_step_supervision</span>
+        <div class="uc-k">触発条件</div>確定的な有界リトライ後も未処理の異常のみ（正常成功では呼ばない）
+        <div class="uc-k">判断内容</div>共通問題 ＋ goto_pose 専用：<div class="qchips"><span class="qchip">path_authorized</span><span class="qchip">arrival_supported</span><span class="qchip">safety_evidence_fresh</span><span class="qchip">retry_exhausted</span></div>
+        <div class="uc-k">実行結果</div>共有 Mission 策略が retry / Recovery / 人 / 終了を決定。必須の前区間はスキップ不可
+        <div class="uc-ex">旧：goto_pose 失敗のたびに JEV を呼び 1 ナビで 4+1 回 → 現在は有界リトライを先に処理し未処理分だけ昇格</div>
+      </div>
+      <div class="uc-cell ag-p"><span class="uc-mobile-tag">Perception</span>
+        <span class="uc-stage">perception_step_supervision</span>
+        <div class="uc-k">触発条件</div>未処理の実行異常のみ。FOUND / NOT_FOUND / PARTIAL は呼ばない。取消が最優先
+        <div class="uc-k">判断内容</div><div class="qchips"><span class="qchip">feedback_reached</span><span class="qchip">fresh_image</span><span class="qchip">backend_completed</span><span class="qchip">capability_gap</span><span class="qchip">instance_binding</span></div>
+        <div class="uc-k">実行結果</div>Mission が有界リトライ / Recovery / 人を実行。取得済みの証拠は保持して上位へ
+        <div class="uc-ex">未検出はカメラ再起動の理由にならない。後端すべて失敗は NOT_FOUND ではなく EXECUTION_ERROR</div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- 4. 設計特徴 -->
+  <div class="section-hd" id="feature">
+    <div class="section-icon purple">🔗</div>
+    <div>
+      <div class="section-title">3. 設計特徴</div>
+      <div class="section-sub">3 Agent の共通点・相違点・協調関係</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="sub-hd">共通点</div>
+    <div class="feat-grid">
+      <div class="feat"><b>🔤 型付き回答だけ</b><p>choice / noul の決まった選択肢から選ぶ。座標・モデル・カメラ角度・Task Type を自由生成しない。</p></div>
+      <div class="feat"><b>🛡️ 判断と実行の分離</b><p>DM は提案のみ。取消・安全ハードゲート・依存・動作権限は最後まで code が決める。</p></div>
+      <div class="feat"><b>🔁 同じ 3 段の型</b><p>解析 → 計画審査 → 異常監督。正常な成功 Step ごとに API を呼ばない。</p></div>
+      <div class="feat"><b>🧪 採用境界</b><p>Classic は呼ばない／Primary は合法回答を採用／Shadow は記録のみ。無回答・不正回答は execute にならない。</p></div>
+      <div class="feat"><b>🙋 同一 Task 内で質問</b><p>人の回答は mission_id + wait_id にバインドし、その Task だけ再審査。過去の動作は再生しない。</p></div>
+      <div class="feat"><b>📊 実行と目標を分離</b><p>execution_state・goal_satisfied・outcome を分ける。NOT_FOUND / UNSUPPORTED / 故障 / 取消は別扱い。</p></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="sub-hd">相違点</div>
+    <div class="cmp-wrap">
+      <table class="cmp-tbl">
+        <thead><tr><th></th><th class="ag-m">🧭 Mission</th><th class="ag-n">🚩 Navigation</th><th class="ag-p">👁️ Perception</th></tr></thead>
+        <tbody>
+          <tr><th>判断の単位</th><td>Task 間（TaskGraph）</td><td>目標・経路・区間</td><td>語義要求・check</td></tr>
+          <tr><th>依存の性質</th><td>「then」は順序のみ。独立・依存・後片付けを明示、不明なら人へ</td><td>経路は幾何的に順序依存。前区間の失敗後に次区間へ進めない</td><td>all / any 集約。1 回の採集を複数チェックで共用</td></tr>
+          <tr><th>部分的な失敗</th><td>独立 Task は継続可、結果は PARTIAL</td><td>到達できない門を別の門へ黙って替えない</td><td>検出できる部分は実行し PARTIAL ＋ 不足</td></tr>
+          <tr><th>固有の審査</th><td>JEV vs Classic プラン比較</td><td>Nav2 実経路審査（hash・長さ・≤32 点・狭路注釈）</td><td>check ごとの能力適合</td></tr>
+          <tr><th>結果の区分</th><td>SATISFIED / PARTIAL / FAILED</td><td>nav2_strict / task_tolerance / degraded ＋ 視覚確認</td><td>FOUND / NOT_FOUND / PARTIAL / UNSUPPORTED …</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="sub-hd">協調関係 — 「shelf 06 へ行く」の流れ</div>
+    <div class="collab">
+      <div class="collab-step ag-m"><div class="collab-who">Mission</div><div class="collab-what">navigate_to(shelf_06) を Navigation へ委派。Task の進捗と結果だけを見る。</div></div>
+      <div class="collab-step ag-n"><div class="collab-who">Navigation</div><div class="collab-what">目標解析・計画審査 → goto_pose 直前に実経路審査 → 到達を <span class="mono">navigation_arrival</span> に即保存。</div></div>
+      <div class="collab-step ag-p"><div class="collab-who">Perception</div><div class="collab-what">子 Task search_object（棚番 OCR 06）を九視角で実行し、結果を親へ返す。</div></div>
+      <div class="collab-step ag-n"><div class="collab-who">Navigation</div><div class="collab-what">FOUND → CONFIRMED。NOT_FOUND なら UNCONFIRMED で Task は UNMET だが、<strong>到達事実は消さない</strong>。</div></div>
+      <div class="collab-step ag-m"><div class="collab-who">Mission</div><div class="collab-what">依存関係に基づき次の Task を判断。Recovery が必要ならここから要求する。</div></div>
+    </div>
+    <div class="rule-list">
+      <div class="rule">Navigation / Arm は Perception を呼べるが、Perception は自分で移動しない</div>
+      <div class="rule">子 Task は同じ Mission・parent_task_id を持ち、取消・人の回答も同じ Mission に属する</div>
+      <div class="rule no">循環委派、同じ失敗を複数層が重複してリトライ・復旧・質問すること</div>
+      <div class="rule no">「視覚で危険が見えない」を底盤の安全放行に使うこと</div>
+    </div>
+    <div class="ok-note">✅ 実測（単一インスタンス・JEV Primary）：go to shelf_06 → task_tolerance 到達 → 九視角 OCR FOUND 06 → 親子 Task SATISFIED。step_supervision 0 回・代替目標リトライ 0 回・Recovery 0 回。※ 近距離での協調検収であり、長距離・Nav2 厳密成功の検収ではない。</div>
+    <div class="gap-note">⚠️ 未実装：Nav2 経路の足跡クリアランス証明・動的禁止区域、image_describe API、OCR と棚実例の空間関連付け、領域ごとの独立 TaskRunner、Arm Agent の DM stage（interaction_goal_review 等は設計案）。</div>
+  </div>
+
+
+  <div class="part-div"><span class="pl"></span><span class="pt">PART B ｜ Robot Skill 設計</span><span class="pl"></span></div>
+  <!-- 2. 分類 -->
+  <div class="section-hd" id="classify">
+    <div class="section-icon teal">🗂️</div>
+    <div>
+      <div class="section-title">5. Robot Skill 分類</div>
+      <div class="section-sub">再定義した目標 Robot Skill 53 項目を機能別に整理（← は既存の対応名）</div>
+    </div>
+  </div>
+  <div class="legend">
+    <span class="st reg">● 登録済</span>呼び出し可能
+    <span class="st ali">◐ 別名</span>既存 Skill の新名（新しい物理能力ではない）
+    <span class="st hold">○ 保留・後置</span>設計済み・未登録
+    <span class="st none">✕ 未実装</span>実行可能な閉ループなし
+  </div>
+  <div class="cat-card ag-g"><div class="cat-hd"><b>🩺 共通：照会・条件・制御</b><small>状態照会・前提ゲート・能力検査・人／取消</small><span class="cnt">12</span></div><div class="cat-wrap"><table class="sk-tbl"><thead><tr><th>Skill</th><th>用途</th><th>典型操作</th><th>状態</th></tr></thead><tbody>
+<tr><td>get_robot_status</td><td>現在の状態を照会</td><td>scope → 状態・時刻・unknown 項目</td><td><span class="st reg">● 登録済</span></td></tr>
+<tr><td>list_known_targets</td><td>登録済み実体の一覧</td><td>地図／類別／領域で絞り込み</td><td><span class="st reg">● 登録済</span></td></tr>
+<tr><td>await_robot_auto_mode</td><td>AUTO を待つ（自動切替しない）</td><td>基盤動作チェーンの前にのみ挿入</td><td><span class="st reg">● 登録済</span></td></tr>
+<tr><td>await_robot_stationary</td><td>底盤の静止を確認</td><td>知覚・アーム前、各視角でも再確認</td><td><span class="st reg">● 登録済</span></td></tr>
+<tr><td>check_localization_health</td><td>地図定位の健全性を確認</td><td>goto_pose 前、閾値は緩めない</td><td><span class="st reg">● 登録済</span></td></tr>
+<tr><td>check_navigation_capability</td><td>ナビ能力の読み取り検査</td><td>relative_motion / global_navigation を分けて検査</td><td><span class="st reg">● 登録済</span></td></tr>
+<tr><td>check_perception_capability</td><td>知覚能力の読み取り検査</td><td>カメラ新鮮度・query・重み／依存</td><td><span class="st reg">● 登録済</span></td></tr>
+<tr><td>check_arm_capability</td><td>アーム能力の読み取り検査</td><td>preset / touch / grasp / lift を区別</td><td><span class="st reg">● 登録済</span></td></tr>
+<tr><td>request_human_input</td><td>人への質問（統一 broker）</td><td>具体的な問い・選択肢・関連 ID</td><td><span class="st hold">○ 保留・後置</span></td></tr>
+<tr><td>cancel_execution</td><td>承認範囲の実行を取消</td><td>取消確認と未停止項目を返す</td><td><span class="st none">✕ 未実装</span></td></tr>
+<tr><td>stop_base_motion</td><td>底盤停止と停止証拠</td><td>新鮮な odom による停止確認</td><td><span class="st hold">○ 保留・後置</span></td></tr>
+<tr><td>check_execution_evidence</td><td>完了契約に対する証拠判定</td><td>satisfied / unsatisfied / unknown</td><td><span class="st hold">○ 保留・後置</span></td></tr>
+</tbody></table></div></div>
+<div class="cat-card ag-n"><div class="cat-hd"><b>🚩 底盤・ナビゲーション・経路</b><small>目標解決・経路・移動・到達確認</small><span class="cnt">10</span></div><div class="cat-wrap"><table class="sk-tbl"><thead><tr><th>Skill</th><th>用途</th><th>典型操作</th><th>状態</th></tr></thead><tbody>
+<tr><td>resolve_navigation_target<span class="old">← resolve_semantic_target</span></td><td>目標実体と候補・曖昧さを解決</td><td>target_ref / relation → 候補</td><td><span class="st ali">◐ 別名</span></td></tr>
+<tr><td>compute_navigation_goal</td><td>合法な pose / region 候補を計算</td><td>arrival / approach policy の適用</td><td><span class="st hold">○ 保留・後置</span></td></tr>
+<tr><td>plan_navigation_path</td><td>実経路を計算</td><td>ComputePathToPose の独立化</td><td><span class="st hold">○ 保留・後置</span></td></tr>
+<tr><td>inspect_navigation_path</td><td>経路の狭路・衝突・規則を検査</td><td>footprint・規則による証拠</td><td><span class="st none">✕ 未実装</span></td></tr>
+<tr><td>navigate_to_pose<span class="old">← goto_pose</span></td><td>pose へ移動し到達を分類</td><td>nav2_strict / task_tolerance / degraded</td><td><span class="st ali">◐ 別名</span></td></tr>
+<tr><td>follow_waypoints</td><td>検証済み経路点を区間ごとに走行</td><td>区間 checkpoint・取消・続行</td><td><span class="st hold">○ 保留・後置</span></td></tr>
+<tr><td>apply_navigation_profile</td><td>登録済み profile の適用と復帰</td><td>狭路用プロファイル（白名単）</td><td><span class="st hold">○ 保留・後置</span></td></tr>
+<tr><td>move_base_relative<span class="old">← move_relative / move_relative_xy</span></td><td>odom ベースの相対移動</td><td>direction＋distance または dx/dy</td><td><span class="st ali">◐ 別名</span></td></tr>
+<tr><td>rotate_base_relative<span class="old">← rotate_relative</span></td><td>相対回転</td><td>angle → 実回転量</td><td><span class="st ali">◐ 別名</span></td></tr>
+<tr><td>verify_navigation_arrival</td><td>到達契約に対する分類判定</td><td>pose / Nav2 / 視覚証拠</td><td><span class="st hold">○ 保留・後置</span></td></tr>
+</tbody></table></div></div>
+<div class="cat-card ag-p"><div class="cat-hd"><b>👁️ カメラ・観測・認識</b><small>雲台・撮影・検出・OCR・身元確認</small><span class="cnt">11</span></div><div class="cat-wrap"><table class="sk-tbl"><thead><tr><th>Skill</th><th>用途</th><th>典型操作</th><th>状態</th></tr></thead><tbody>
+<tr><td>set_camera_pose</td><td>雲台のパン／チルト</td><td>label・絶対角・相対 delta</td><td><span class="st reg">● 登録済</span></td></tr>
+<tr><td>capture_observation</td><td>画像と元データを取得</td><td>view_id・Task 証拠域</td><td><span class="st reg">● 登録済</span></td></tr>
+<tr><td>move_camera_and_capture<span class="old">← 組合せ</span></td><td>到位後の新鮮な画像を取得</td><td>静止 → 到位フィードバック → 新フレーム</td><td><span class="st reg">● 登録済</span></td></tr>
+<tr><td>capture_view_set<span class="old">← 組合せ</span></td><td>登録視角セットを撮影</td><td>camera_scan_profiles.yaml の視角</td><td><span class="st reg">● 登録済</span></td></tr>
+<tr><td>detect_object<span class="old">← detect_known_object</span></td><td>物体・色・文字の検出</td><td>型付き query・provider 指定</td><td><span class="st ali">◐ 別名</span></td></tr>
+<tr><td>read_text</td><td>OCR 文字と位置証拠</td><td>ROI・言語・数字照合 policy</td><td><span class="st hold">○ 保留・後置</span></td></tr>
+<tr><td>measure_object_attributes</td><td>実例の属性（色など）測定</td><td>実例 ROI の色</td><td><span class="st hold">○ 保留・後置</span></td></tr>
+<tr><td>associate_target_evidence</td><td>物体・文字・色の同一実例関連付け</td><td>red + box を跨図で拼凑しない</td><td><span class="st none">✕ 未実装</span></td></tr>
+<tr><td>locate_interaction_target</td><td>交互目標の 3D 位置と不確実性</td><td>標定・深度による位置</td><td><span class="st none">✕ 未実装</span></td></tr>
+<tr><td>search_at_place<span class="old">← 組合せ</span></td><td>その場で九視角採集＋識別</td><td>checks / aggregation / 不足要求</td><td><span class="st reg">● 登録済</span></td></tr>
+<tr><td>verify_visual_target</td><td>身元・属性契約の確認</td><td>confirmed / unconfirmed / ambiguous</td><td><span class="st hold">○ 保留・後置</span></td></tr>
+</tbody></table></div></div>
+<div class="cat-card ag-a"><div class="cat-hd"><b>🦾 アーム・昇降</b><small>姿勢・接触・把持・昇降</small><span class="cnt">11</span></div><div class="cat-wrap"><table class="sk-tbl"><thead><tr><th>Skill</th><th>用途</th><th>典型操作</th><th>状態</th></tr></thead><tbody>
+<tr><td>set_arm_pose<span class="old">← set_pose</span></td><td>プリセット姿勢・手振り</td><td>home / see_* / wave、repeat</td><td><span class="st ali">◐ 別名</span></td></tr>
+<tr><td>move_lift<span class="old">← move_lift_bounded</span></td><td>範囲限定の昇降</td><td>COMMAND_ACCEPTED ≠ 高度到達</td><td><span class="st ali">◐ 別名</span></td></tr>
+<tr><td>check_arm_reachability</td><td>到達可能性の判定</td><td>可達 / 不可達 / 未知</td><td><span class="st none">✕ 未実装</span></td></tr>
+<tr><td>plan_arm_interaction</td><td>接触・押下・把持の動作計画</td><td>touch / press / grasp policy</td><td><span class="st none">✕ 未実装</span></td></tr>
+<tr><td>touch_target<span class="old">← touch(mode=touch)</span></td><td>目標に接触</td><td>接触結果の証拠</td><td><span class="st ali">◐ 別名</span></td></tr>
+<tr><td>press_target<span class="old">← touch(mode=press)</span></td><td>承認済み policy で押下</td><td>動作終了 ≠ 物理押下成功</td><td><span class="st ali">◐ 別名</span></td></tr>
+<tr><td>grasp_target<span class="old">← grasp（占位）</span></td><td>把持</td><td>把持策略・持物検証が未整備</td><td><span class="st none">✕ 未実装</span></td></tr>
+<tr><td>place_held_object</td><td>持物の配置・解放</td><td>持物状態・目標・解放検証</td><td><span class="st none">✕ 未実装</span></td></tr>
+<tr><td>release_gripper</td><td>承認位置でグリッパを開く</td><td>夾爪フィードバック</td><td><span class="st hold">○ 保留・後置</span></td></tr>
+<tr><td>verify_arm_interaction</td><td>交互の完了判定</td><td>命令 ACK を完了とみなさない</td><td><span class="st none">✕ 未実装</span></td></tr>
+<tr><td>cancel_arm_motion</td><td>アーム動作の停止・取消</td><td>現状は cancel_motion に統合</td><td><span class="st none">✕ 未実装</span></td></tr>
+</tbody></table></div></div>
+<div class="cat-card ag-r"><div class="cat-hd"><b>🩹 Recovery 専用</b><small>Recovery Agent のみが使う復旧能力</small><span class="cnt">9</span></div><div class="cat-wrap"><table class="sk-tbl"><thead><tr><th>Skill</th><th>用途</th><th>典型操作</th><th>状態</th></tr></thead><tbody>
+<tr><td>request_recovery</td><td>故障証拠を添えて復旧要求</td><td>Mission 経由、中間／最終回答</td><td><span class="st hold">○ 保留・後置</span></td></tr>
+<tr><td>recover_localization</td><td>承認済み策略で定位復旧</td><td>PB-LOC-LOST（旧回転探索は使わない）</td><td><span class="st hold">○ 保留・後置</span></td></tr>
+<tr><td>compute_recovery_pose</td><td>可信 pose と odom から参照姿勢</td><td>時刻ペアリング</td><td><span class="st hold">○ 保留・後置</span></td></tr>
+<tr><td>publish_initial_pose</td><td>検証済み seed を発行</td><td>発行 ≠ 復旧成功</td><td><span class="st hold">○ 保留・後置</span></td></tr>
+<tr><td>verify_localization_recovery</td><td>新しい一致・時刻で復旧検証</td><td>古い健康値で通さない</td><td><span class="st hold">○ 保留・後置</span></td></tr>
+<tr><td>restart_component</td><td>白名単コンポーネント再起動</td><td>コマンドがなければ人へ</td><td><span class="st hold">○ 保留・後置</span></td></tr>
+<tr><td>reset_navigation_lifecycle</td><td>Nav2 lifecycle の再設定</td><td>状態検証付き</td><td><span class="st hold">○ 保留・後置</span></td></tr>
+<tr><td>clear_navigation_costmap</td><td>local / global costmap クリア</td><td>クリア ≠ 故障解決</td><td><span class="st hold">○ 保留・後置</span></td></tr>
+<tr><td>collect_diagnostic_evidence</td><td>範囲を絞った診断証拠の収集</td><td>脱敏・参照の再利用</td><td><span class="st none">✕ 未実装</span></td></tr>
+</tbody></table></div></div>
+  <div class="gap-note">⚠️ 状態列は 2026-10-11 時点のコード照合。mock / dry-run の回帰であり、sim / real の動作検収とは別。安全ゲートは実行枠組みが必ず実施するもので、Agent が「安全検査 Skill を選ぶ」ことに依存しない。</div>
+
+
+  <!-- 3. 内部設計 -->
+  <div class="section-hd" id="internal">
+    <div class="section-icon purple">🔬</div>
+    <div>
+      <div class="section-title">6. Robot Skill 内部設計</div>
+      <div class="section-sub">Skill Catalog（skill_catalog.v2.yaml）による標準化定義</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="sub-hd">標準化定義の 5 要素</div>
+    <div class="anat">
+      <div class="anat-item ag-m"><div class="ak">WHAT</div><div class="aq">何をするか</div><div class="as">機能と実行内容。<code>effects</code>（物理動作・接触・読み書き）・<code>args_schema</code></div></div>
+      <div class="anat-item ag-n"><div class="ak">WHEN / HOW</div><div class="aq">いつ・どう呼ぶか</div><div class="as">使用条件と呼び方。<code>preconditions</code>（required / irrelevant）・引数・予想呼び出し者</div></div>
+      <div class="anat-item ag-p"><div class="ak">DECISION CHECK</div><div class="aq">DM に何を問うか</div><div class="as">Skill 専用の <code>supervision.questions</code>（noul、証拠不足は null）＋共通監督問題</div></div>
+      <div class="anat-item ag-a"><div class="ak">ERROR CHECK</div><div class="aq">異常時に何を見るか</div><div class="as"><code>failure_semantics</code> の失敗コード → 分類、<code>evidence_fields</code>（投影してよい metrics）</div></div>
+      <div class="anat-item ag-r"><div class="ak">RECOVERY</div><div class="aq">どう回復するか</div><div class="as"><code>default_recovery</code> と共通 <code>supervision_action</code>。実行は Mission 策略が決定</div></div>
+    </div>
+    <div class="rule-list">
+      <div class="rule">監督は異常時のみ。正常な NOT_FOUND / PARTIAL は目標結果であり故障ではない</div>
+      <div class="rule">別名は元 Skill から、組合せ Skill は子 Skill から契約を継承（同じ問題文を別に保持しない）</div>
+      <div class="rule no">DM の回答で取消・硬安全ゲート・依存・動作権限を覆すこと。hard_safety=false は「失敗を無条件にスキップしてよい」ではない</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="sub-hd">共通監督問題（全 Skill 共通・異常時に送信）</div>
+    <div class="common-q">
+      <div><code>step_completed_normally</code> 契約通りに完了したか</div>
+      <div><code>step_result_reasonable</code> 結果はログ・metrics と整合するか</div>
+      <div><code>failure_category</code> 全体健康でなく証拠で失敗を分類</div>
+      <div><code>needs_recovery_agent</code> 健康・システム故障で Recovery が必要か</div>
+      <div><code>recovery_target</code> localization / local_planner / camera / arm_gateway …</div>
+      <div><code>failure_blocks_current_subgoal</code> 現在の Task 目標を妨げるか</div>
+      <div><code>next_subgoal_still_meaningful</code> 次の独立目標はまだ意味があるか（経路区間は依存）</div>
+      <div><code>continue_requires_human</code> 継続に澄清・承認が必要か</div>
+      <div><code>supervision_action</code> continue / ask_human / retry / call_recovery_agent / stop_failed …</div>
+    </div>
+  </div>
+
+  <div class="sub-hd" style="margin-top:22px">Skill 別の標準化定義</div>
+  <div class="filter-row" id="sk-filter">
+    <button class="fbtn on" data-f="all">すべて</button>
+    <button class="fbtn" data-f="gate">🩺 状態・ゲート・能力</button>
+    <button class="fbtn" data-f="nav">🚩 底盤・ナビ</button>
+    <button class="fbtn" data-f="per">👁️ カメラ・知覚</button>
+    <button class="fbtn" data-f="arm">🦾 アーム・昇降</button>
+    <button class="fbtn" data-f="rec">🩹 Recovery</button>
+  </div>
+  <div class="sk-cards" id="sk-cards">
+<div class="skc ag-g" data-g="gate">
+<div class="skc-hd"><span class="skc-name">get_robot_status</span><span class="skc-risk">読み取り</span></div>
+<div class="skc-row"><div class="skc-k w">WHAT</div><div>mode・safety・health 要約を読み取る（動作なし）</div></div>
+<div class="skc-row"><div class="skc-k h">WHEN / HOW</div><div>前提なし・引数なし。M/N/P/A/R から呼べる</div></div>
+<div class="skc-row"><div class="skc-k d">DECISION CHECK</div><div><span class="q"><code>snapshot_current</code> 状態は出典の分かる新鮮な測定値か</span></div></div>
+<div class="skc-row"><div class="skc-k e">ERROR CHECK</div><div><span class="fail">固有の failure code なし</span><span class="fail" style="color:var(--muted)">証拠：robot_mode, safety_status, *_age_sec, localization_warning, gicp_score</span></div></div>
+<div class="skc-row"><div class="skc-k r">RECOVERY</div><div><span class="fail">共通 <code>supervision_action</code> で判断（固有の default_recovery なし）</span><span class="fail" style="color:var(--muted)">※ 固有の失敗語義なし → 共通監督問題で判断</span></div></div>
+</div>
+<div class="skc ag-g" data-g="gate">
+<div class="skc-hd"><span class="skc-name">await_robot_auto_mode</span><span class="skc-risk">安全ゲート</span></div>
+<div class="skc-row"><div class="skc-k w">WHAT</div><div>AUTO モードを待つ。自分では切り替えない</div></div>
+<div class="skc-row"><div class="skc-k h">WHEN / HOW</div><div>AUTO が必要な実行チェーンの前にのみ挿入。timeout_sec（既定 0.1, ≤180）</div></div>
+<div class="skc-row"><div class="skc-k d">DECISION CHECK</div><div><span class="q"><code>auto_confirmed</code> 送った切替要求ではなく、新鮮な mode フィードバックが AUTO を示すか</span></div></div>
+<div class="skc-row"><div class="skc-k e">ERROR CHECK</div><div><span class="fail"><code>NEEDS_HUMAN</code> → control_mode_block</span><span class="fail" style="color:var(--muted)">証拠：robot_mode, robot_mode_age_sec, timeout_sec</span></div></div>
+<div class="skc-row"><div class="skc-k r">RECOVERY</div><div><span class="fail"><code>NEEDS_HUMAN</code> <code>ask_human_set_auto</code></span><span class="fail" style="color:var(--muted)">※ 監督では ask_human_enable_auto のみ残す。AUTO 前提は迂回しない</span></div></div>
+</div>
+<div class="skc ag-g" data-g="gate">
+<div class="skc-hd"><span class="skc-name">await_robot_stationary</span><span class="skc-risk">安全ゲート</span></div>
+<div class="skc-row"><div class="skc-k w">WHAT</div><div>底盤が静止したことを確認する</div></div>
+<div class="skc-row"><div class="skc-k h">WHEN / HOW</div><div>知覚・アーム・昇降の前。settle_sec 1.0 / timeout_sec 180</div></div>
+<div class="skc-row"><div class="skc-k d">DECISION CHECK</div><div><span class="q"><code>stationary_confirmed</code> 新鮮な運動測定で静止が示されているか</span></div></div>
+<div class="skc-row"><div class="skc-k e">ERROR CHECK</div><div><span class="fail"><code>FAILED_TIMEOUT</code> → timeout_or_load</span><span class="fail" style="color:var(--muted)">証拠：settle_sec, last_cmd_speed, cmd_speed_threshold, last_cmd_vel_age_sec, measured_speed_mps</span></div></div>
+<div class="skc-row"><div class="skc-k r">RECOVERY</div><div><span class="fail"><code>FAILED_TIMEOUT</code> <code>ask_human_or_cancel_motion</code></span></div></div>
+</div>
+<div class="skc ag-g" data-g="gate">
+<div class="skc-hd"><span class="skc-name">check_localization_health</span><span class="skc-risk">安全ゲート</span></div>
+<div class="skc-row"><div class="skc-k w">WHAT</div><div>地図座標での定位健全性を確認する</div></div>
+<div class="skc-row"><div class="skc-k h">WHEN / HOW</div><div>goto_pose 前（N / R、M は必要時）。settle_timeout 2.0、warmup 通過は既定で不可</div></div>
+<div class="skc-row"><div class="skc-k d">DECISION CHECK</div><div><span class="q"><code>localization_evidence_valid</code> pose・score・時刻・odom 整合は地図移動に十分か</span><span class="q"><code>failure_is_localization</code> 測定の欠落・遅延ではなく定位喪失だと証拠で言えるか</span></div></div>
+<div class="skc-row"><div class="skc-k e">ERROR CHECK</div><div><span class="fail"><code>FAILED_LOCALIZATION</code> → localization_related</span><span class="fail" style="color:var(--muted)">証拠：localization_warning, gicp_score, *_age_sec, latest_(wheel_)odom_pose, trusted_pose_delta_m, gicp_good_samples_after_initialpose</span></div></div>
+<div class="skc-row"><div class="skc-k r">RECOVERY</div><div><span class="fail"><code>FAILED_LOCALIZATION</code> <code>recover_localization_spin_or_ask_human</code></span><span class="fail" style="color:var(--muted)">※ 新設計では Recovery（PB-LOC-LOST）経由。旧回転探索は新語義にしない</span></div></div>
+</div>
+<div class="skc ag-g" data-g="gate">
+<div class="skc-hd"><span class="skc-name">check_*_capability（×3）</span><span class="skc-alias">navigation / perception / arm</span><span class="skc-risk">読み取り</span></div>
+<div class="skc-row"><div class="skc-k w">WHAT</div><div>領域ごとの能力を supported / available / ready で返す。切替・運動・復旧はしない</div></div>
+<div class="skc-row"><div class="skc-k h">WHEN / HOW</div><div>Mission の低コスト予検、領域 Agent が変化分のみ補検</div></div>
+<div class="skc-row"><div class="skc-k d">DECISION CHECK</div><div><span class="q"><code>prerequisites_present</code> 必要なインタフェース・設定が揃っているか</span><span class="q"><code>evidence_current</code> 設定上の対応だけでなく新鮮な証拠があるか</span></div></div>
+<div class="skc-row"><div class="skc-k e">ERROR CHECK</div><div><span class="fail">固有の failure code なし</span><span class="fail" style="color:var(--muted)">証拠：operation, available, missing, supported, provider, query, checks</span></div></div>
+<div class="skc-row"><div class="skc-k r">RECOVERY</div><div><span class="fail">共通 <code>supervision_action</code> で判断（固有の default_recovery なし）</span><span class="fail" style="color:var(--muted)">※ 共通 supervision_profiles.capability を共用</span></div></div>
+</div>
+<div class="skc ag-n" data-g="nav">
+<div class="skc-hd"><span class="skc-name">resolve_semantic_target</span><span class="skc-alias">resolve_navigation_target</span><span class="skc-risk">読み取り</span></div>
+<div class="skc-row"><div class="skc-k w">WHAT</div><div>意味地図から目標実体・座標・接近候補を解決する</div></div>
+<div class="skc-row"><div class="skc-k h">WHEN / HOW</div><div>Navigation 計画の第 1 Step。target_name、relation（near / at / in_front_of）</div></div>
+<div class="skc-row"><div class="skc-k d">DECISION CHECK</div><div><span class="q"><code>target_unique</code> 唯一かつ標定済みの目標が身元と接近関係を満たすか</span><span class="q"><code>coordinates_grounded</code> 座標と frame は設定済み意味地図に由来するか</span></div></div>
+<div class="skc-row"><div class="skc-k e">ERROR CHECK</div><div><span class="fail"><code>NEEDS_HUMAN</code> → semantic_target_ambiguous</span><span class="fail" style="color:var(--muted)">証拠：target_name, relation, object_id, pose, alternatives, approach_source, approach_candidates, navigation_ready</span></div></div>
+<div class="skc-row"><div class="skc-k r">RECOVERY</div><div><span class="fail"><code>NEEDS_HUMAN</code> <code>ask_human_choose_target</code></span><span class="fail" style="color:var(--muted)">※ 候補は同一 Task 内の選択肢として返す</span></div></div>
+</div>
+<div class="skc ag-n" data-g="nav">
+<div class="skc-hd"><span class="skc-name">list_known_targets</span><span class="skc-risk">読み取り</span></div>
+<div class="skc-row"><div class="skc-k w">WHAT</div><div>現在の意味地図の登録実体を列挙する</div></div>
+<div class="skc-row"><div class="skc-k h">WHEN / HOW</div><div>前提なし</div></div>
+<div class="skc-row"><div class="skc-k d">DECISION CHECK</div><div><span class="q"><code>map_available</code> 利用不可の情報源ではなく、現在の意味地図から読んだか</span></div></div>
+<div class="skc-row"><div class="skc-k e">ERROR CHECK</div><div><span class="fail">固有の failure code なし</span><span class="fail" style="color:var(--muted)">証拠：targets, frame_id, count</span></div></div>
+<div class="skc-row"><div class="skc-k r">RECOVERY</div><div><span class="fail">共通 <code>supervision_action</code> で判断（固有の default_recovery なし）</span></div></div>
+</div>
+<div class="skc ag-n" data-g="nav">
+<div class="skc-hd"><span class="skc-name">goto_pose</span><span class="skc-alias">navigate_to_pose</span><span class="skc-risk">全局底盤動作</span></div>
+<div class="skc-row"><div class="skc-k w">WHAT</div><div>Nav2 で地図上の pose へ移動し、到達を分類して返す</div></div>
+<div class="skc-row"><div class="skc-k h">WHEN / HOW</div><div>safety_ok・AUTO・定位健全・local planner 必須。pose、timeout 120、tolerance_profile。発進前に computed_path 審査</div></div>
+<div class="skc-row"><div class="skc-k d">DECISION CHECK</div><div><span class="q"><code>path_authorized</code> 経路は選択目標と適用制約に適合するか</span><span class="q"><code>arrival_supported</code> Nav2 状態と最終誤差は報告した到達区分を支持するか</span><span class="q"><code>safety_evidence_fresh</code> 移動中、定位・衝突の証拠は新鮮だったか</span><span class="q"><code>retry_exhausted</code> 元の失敗を隠さずに有界リトライを使い切ったか</span></div></div>
+<div class="skc-row"><div class="skc-k e">ERROR CHECK</div><div><span class="fail"><code>FAILED_LOCALIZATION</code> → localization_related</span><span class="fail"><code>FAILED_NAVIGATION</code> → local_planner_fault</span><span class="fail"><code>FAILED_TIMEOUT</code> → timeout_or_load</span><span class="fail"><code>CANCELLED</code> → cancel_or_safety_block</span><span class="fail" style="color:var(--muted)">証拠：final_pose, final_xy/yaw_error, nav2_status, completion_class, tolerance_profile, navigation_annotation, global_plan_error, navigation_review, stalled_sec</span></div></div>
+<div class="skc-row"><div class="skc-k r">RECOVERY</div><div><span class="fail"><code>FAILED_LOCALIZATION</code> <code>recover_localization_spin_or_ask_human</code></span><span class="fail"><code>FAILED_NAVIGATION</code> <code>alternate_goal_or_recover_local_planner</code></span><span class="fail"><code>FAILED_TIMEOUT</code> <code>tolerance_retry_or_ask_human</code></span><span class="fail"><code>CANCELLED</code> <code>inspect_cancel_source</code></span><span class="fail" style="color:var(--muted)">※ 失敗済み原点の再試行・衝突門の緩和はしない</span></div></div>
+</div>
+<div class="skc ag-n" data-g="nav">
+<div class="skc-hd"><span class="skc-name">move_relative / move_relative_xy</span><span class="skc-alias">move_base_relative</span><span class="skc-risk">相対底盤動作</span></div>
+<div class="skc-row"><div class="skc-k w">WHAT</div><div>wheel odom に基づく相対移動（前後左右 / dx・dy）</div></div>
+<div class="skc-row"><div class="skc-k h">WHEN / HOW</div><div>safety_ok・AUTO・wheel_odom_fresh。地図定位不良だけでは止めない。distance 既定 0.2 m（real ≤0.5）</div></div>
+<div class="skc-row"><div class="skc-k d">DECISION CHECK</div><div><span class="q"><code>progress_measured</code> 新鮮な wheel odom が変位と残差を支持するか</span><span class="q"><code>stop_reason_supported</code> 停止は低 RTF ではなく、安全・取消・データ陳腐・無進捗の実信号によるか</span></div></div>
+<div class="skc-row"><div class="skc-k e">ERROR CHECK</div><div><span class="fail"><code>FAILED_LOCALIZATION</code> → localization_unrelated</span><span class="fail"><code>CANCELLED</code> → cancel_or_safety_block</span><span class="fail"><code>FAILED_TIMEOUT</code> → timeout_or_load</span><span class="fail" style="color:var(--muted)">証拠：travelled_m, target_distance_m, position_error_m, along/cross_track_m, start/final_wheel_odom_pose, timeout_reason, canceled</span></div></div>
+<div class="skc-row"><div class="skc-k r">RECOVERY</div><div><span class="fail"><code>FAILED_LOCALIZATION</code> <code>record_design_gap_or_ask_human</code></span><span class="fail"><code>CANCELLED</code> <code>inspect_health_then_retry_or_ask</code></span><span class="fail"><code>FAILED_TIMEOUT</code> <code>ask_human_or_retry_once</code></span><span class="fail" style="color:var(--muted)">※ YAML anchor で並進契約を共有</span></div></div>
+</div>
+<div class="skc ag-n" data-g="nav">
+<div class="skc-hd"><span class="skc-name">rotate_relative</span><span class="skc-alias">rotate_base_relative</span><span class="skc-risk">相対底盤動作</span></div>
+<div class="skc-row"><div class="skc-k w">WHAT</div><div>その場で相対角度だけ回転する</div></div>
+<div class="skc-row"><div class="skc-k h">WHEN / HOW</div><div>safety_ok・AUTO・wheel_odom_fresh。yaw_deg 既定 90（±180）</div></div>
+<div class="skc-row"><div class="skc-k d">DECISION CHECK</div><div><span class="q"><code>rotation_measured</code> unwrap した新鮮な odom が実回転と残角を支持するか</span><span class="q"><code>meaningful_progress</code> 振動や時間消費でなく目標誤差が減っているか</span></div></div>
+<div class="skc-row"><div class="skc-k e">ERROR CHECK</div><div><span class="fail"><code>FAILED_LOCALIZATION</code> → localization_unrelated</span><span class="fail"><code>CANCELLED</code> → cancel_or_safety_block</span><span class="fail" style="color:var(--muted)">証拠：signed_accumulated_yaw_rad, target_yaw_delta_rad, final_yaw_error_rad, yaw_goal_tolerance_rad, timeout_reason, canceled</span></div></div>
+<div class="skc-row"><div class="skc-k r">RECOVERY</div><div><span class="fail"><code>FAILED_LOCALIZATION</code> <code>record_design_gap_or_ask_human</code></span><span class="fail"><code>CANCELLED</code> <code>inspect_health_then_retry_or_ask</code></span></div></div>
+</div>
+<div class="skc ag-n" data-g="nav">
+<div class="skc-hd"><span class="skc-name">cancel_motion</span><span class="skc-risk">安全</span></div>
+<div class="skc-row"><div class="skc-k w">WHAT</div><div>進行中の goal を取消（Touch exit・visual servo stop・gateway cancel を含む）</div></div>
+<div class="skc-row"><div class="skc-k h">WHEN / HOW</div><div>前提なし・即時。ユーザー Cancel は JEV に判断させず直接実行</div></div>
+<div class="skc-row"><div class="skc-k d">DECISION CHECK</div><div><span class="q"><code>stopped_confirmed</code> 取消要求の送信だけでなく、停止と goal 取消の証拠があるか</span></div></div>
+<div class="skc-row"><div class="skc-k e">ERROR CHECK</div><div><span class="fail">固有の failure code なし</span><span class="fail" style="color:var(--muted)">証拠：cancelled_goals, robot_stationary, stopped, cancel_response</span></div></div>
+<div class="skc-row"><div class="skc-k r">RECOVERY</div><div><span class="fail">共通 <code>supervision_action</code> で判断（固有の default_recovery なし）</span><span class="fail" style="color:var(--muted)">※ 物理停止の確認は今後検証</span></div></div>
+</div>
+<div class="skc ag-p" data-g="per">
+<div class="skc-hd"><span class="skc-name">set_camera_pose</span><span class="skc-risk">カメラ動作</span></div>
+<div class="skc-row"><div class="skc-k w">WHAT</div><div>雲台のパン／チルトを目標角へ動かす</div></div>
+<div class="skc-row"><div class="skc-k h">WHEN / HOW</div><div>robot_stationary。pan −60〜60°、tilt −30〜90°、tolerance 2°、require_feedback</div></div>
+<div class="skc-row"><div class="skc-k d">DECISION CHECK</div><div><span class="q"><code>feedback_reached</code> 命令受理ではなく新鮮な測定フィードバックが目標に達したか</span><span class="q"><code>control_available</code> カメラ制御権を保持し、底盤は静止していたか</span></div></div>
+<div class="skc-row"><div class="skc-k e">ERROR CHECK</div><div><span class="fail"><code>FAILED_TIMEOUT</code> → camera_or_perception_fault</span><span class="fail" style="color:var(--muted)">証拠：completed_time_monotonic, pan_deg, tilt_deg</span></div></div>
+<div class="skc-row"><div class="skc-k r">RECOVERY</div><div><span class="fail"><code>FAILED_TIMEOUT</code> <code>retry_or_ask_human</code></span><span class="fail" style="color:var(--muted)">※ 相対指示は新鮮な現在姿勢から絶対目標へ変換。フィードバックなしで推測しない</span></div></div>
+</div>
+<div class="skc ag-p" data-g="per">
+<div class="skc-hd"><span class="skc-name">capture_observation</span><span class="skc-risk">知覚</span></div>
+<div class="skc-row"><div class="skc-k w">WHAT</div><div>到位後に新しい画像を取得し証拠として保存する</div></div>
+<div class="skc-row"><div class="skc-k h">WHEN / HOW</div><div>robot_stationary・camera_ready。min_image_time、scan_band</div></div>
+<div class="skc-row"><div class="skc-k d">DECISION CHECK</div><div><span class="q"><code>fresh_image</code> カメラ姿勢が落ち着いた後の読める新画像か</span><span class="q"><code>stationary_evidence</code> 撮影時にロボットは静止していたか</span><span class="q"><code>evidence_scope</code> 前回試行ではなく今回の Task・観測 epoch の画像か</span></div></div>
+<div class="skc-row"><div class="skc-k e">ERROR CHECK</div><div><span class="fail"><code>FAILED_TIMEOUT</code> → camera_or_perception_fault</span><span class="fail" style="color:var(--muted)">証拠：required_views, usable_views, image_topic, completed_time_monotonic</span></div></div>
+<div class="skc-row"><div class="skc-k r">RECOVERY</div><div><span class="fail"><code>FAILED_TIMEOUT</code> <code>retry_or_reset_camera</code></span></div></div>
+</div>
+<div class="skc ag-p" data-g="per">
+<div class="skc-hd"><span class="skc-name">detect_known_object</span><span class="skc-alias">detect_object</span><span class="skc-risk">知覚</span></div>
+<div class="skc-row"><div class="skc-k w">WHAT</div><div>YOLO（物体）・HSV（色）・OCR（文字）で検出し check 結果を返す</div></div>
+<div class="skc-row"><div class="skc-k h">WHEN / HOW</div><div>robot_stationary・camera_image_fresh。query、min_confidence 0.5、provider</div></div>
+<div class="skc-row"><div class="skc-k d">DECISION CHECK</div><div><span class="q"><code>backend_completed</code> 推論後端は失敗・stub でなく完了したか</span><span class="q"><code>capability_gap</code> カメラ故障ではなく語義・配備の制限か</span><span class="q"><code>partial_goal</code> 未解決の属性を保持し、完全発見と主張していないか</span><span class="q"><code>instance_binding</code> 必要時、色と物体が同一画像・同一実例に結び付いているか</span></div></div>
+<div class="skc-row"><div class="skc-k e">ERROR CHECK</div><div><span class="fail"><code>NEEDS_HUMAN</code> → target_not_found</span><span class="fail"><code>PERCEPTION_STUB</code> → perception_model_unavailable</span><span class="fail" style="color:var(--muted)">証拠：inference_completed, provider_errors/warnings, goal_satisfied, outcome, check_results, unresolved_requirements</span></div></div>
+<div class="skc-row"><div class="skc-k r">RECOVERY</div><div><span class="fail"><code>NEEDS_HUMAN</code> <code>show_images_and_ask_continue_retry_stop</code></span><span class="fail"><code>PERCEPTION_STUB</code> <code>ask_human_or_mark_stub</code></span><span class="fail" style="color:var(--muted)">※ NOT_FOUND は success=true・goal_satisfied=false の正常結果で、監督対象外</span></div></div>
+</div>
+<div class="skc ag-p" data-g="per">
+<div class="skc-hd"><span class="skc-name">search_at_place</span><span class="skc-alias">組合せ</span><span class="skc-risk">知覚</span></div>
+<div class="skc-row"><div class="skc-k w">WHAT</div><div>固定九視角の採集と指定 provider の識別を 1 Step で実行する</div></div>
+<div class="skc-row"><div class="skc-k h">WHEN / HOW</div><div>P が query・モデル・profile を決めた後に呼ぶ。底盤は静止</div></div>
+<div class="skc-row"><div class="skc-k d">DECISION CHECK</div><div><span class="q"><code>（継承）</code> capture_observation ＋ detect_known_object の問題を合成。failed_child があれば具体的な子 Skill の契約を優先</span></div></div>
+<div class="skc-row"><div class="skc-k e">ERROR CHECK</div><div><span class="fail">固有の failure code なし</span><span class="fail" style="color:var(--muted)">証拠：子呼び出し履歴、有効視角数、推論状態、不足要求、後端エラー要約 ≤3</span></div></div>
+<div class="skc-row"><div class="skc-k r">RECOVERY</div><div><span class="fail">共通 <code>supervision_action</code> で判断（固有の default_recovery なし）</span><span class="fail" style="color:var(--muted)">※ 取消は全子呼び出しへ伝播。取得済み画像は保持し、取消後に帰位しない</span></div></div>
+</div>
+<div class="skc ag-a" data-g="arm">
+<div class="skc-hd"><span class="skc-name">set_pose</span><span class="skc-alias">set_arm_pose</span><span class="skc-risk">アーム動作</span></div>
+<div class="skc-row"><div class="skc-k w">WHAT</div><div>プリセット姿勢・手振りを実行する</div></div>
+<div class="skc-row"><div class="skc-k h">WHEN / HOW</div><div>safety_ok・静止・arm_gateway_ready。name（home / see_* / wave）、repeat 1〜3</div></div>
+<div class="skc-row"><div class="skc-k d">DECISION CHECK</div><div><span class="q"><code>joint_feedback_matches</code> 新鮮な関節測定が姿勢を限界内で確認したか</span><span class="q"><code>arm_gate_satisfied</code> 静止・gateway・安全の前提を満たしたか</span></div></div>
+<div class="skc-row"><div class="skc-k e">ERROR CHECK</div><div><span class="fail"><code>FAILED_TIMEOUT</code> → arm_fault</span><span class="fail" style="color:var(--muted)">証拠：pose, preset_id, sequence, last_state, joint_errors, reason</span></div></div>
+<div class="skc-row"><div class="skc-k r">RECOVERY</div><div><span class="fail"><code>FAILED_TIMEOUT</code> <code>ask_human_inspect_arm_gateway</code></span><span class="fail" style="color:var(--muted)">※ 固定姿勢は JEV 不要、Mission から直接呼べる</span></div></div>
+</div>
+<div class="skc ag-a" data-g="arm">
+<div class="skc-hd"><span class="skc-name">move_lift_bounded</span><span class="skc-alias">move_lift</span><span class="skc-risk">昇降動作</span></div>
+<div class="skc-row"><div class="skc-k w">WHAT</div><div>上下に範囲限定で昇降する</div></div>
+<div class="skc-row"><div class="skc-k h">WHEN / HOW</div><div>safety_ok・静止・lift_gateway_ready。distance ≤0.2 m、duration ≤6 s</div></div>
+<div class="skc-row"><div class="skc-k d">DECISION CHECK</div><div><span class="q"><code>lift_feedback_supported</code> フィードバックが結果と範囲遵守を支持するか</span><span class="q"><code>base_stationary</code> 昇降中、底盤は静止していたか</span></div></div>
+<div class="skc-row"><div class="skc-k e">ERROR CHECK</div><div><span class="fail"><code>FAILED_TIMEOUT</code> → timeout_or_load</span><span class="fail" style="color:var(--muted)">証拠：direction, distance_m, duration_sec, stop_timer_active, position_before_mm, lift_state_before</span></div></div>
+<div class="skc-row"><div class="skc-k r">RECOVERY</div><div><span class="fail"><code>FAILED_TIMEOUT</code> <code>ask_human_inspect_lift</code></span><span class="fail" style="color:var(--muted)">※ COMMAND_ACCEPTED・計時 STOP は高度到達ではない。自律 Task は現状拒否</span></div></div>
+</div>
+<div class="skc ag-a" data-g="arm">
+<div class="skc-hd"><span class="skc-name">touch</span><span class="skc-alias">touch_target / press_target</span><span class="skc-risk">接触アーム動作</span></div>
+<div class="skc-row"><div class="skc-k w">WHAT</div><div>検出目標に接触（touch）または押下（press）する</div></div>
+<div class="skc-row"><div class="skc-k h">WHEN / HOW</div><div>safety_ok・静止・arm_gateway_ready・camera_image_fresh。target、mode、detection_result</div></div>
+<div class="skc-row"><div class="skc-k d">DECISION CHECK</div><div><span class="q"><code>target_geometry_supported</code> 目標の身元と到達幾何は新鮮な知覚・標定で支持されるか</span><span class="q"><code>contact_result_supported</code> gateway 報告は要求した接触・押下の結果を支持するか</span></div></div>
+<div class="skc-row"><div class="skc-k e">ERROR CHECK</div><div><span class="fail"><code>NEEDS_HUMAN</code> → target_not_found_or_contact_not_confirmed</span><span class="fail"><code>FAILED_TIMEOUT</code> → arm_fault</span><span class="fail" style="color:var(--muted)">証拠：target, mode, u, v, commands_sent, detection_result, gateway_status, contact</span></div></div>
+<div class="skc-row"><div class="skc-k r">RECOVERY</div><div><span class="fail"><code>NEEDS_HUMAN</code> <code>ask_human_confirm_contact_action</code></span><span class="fail"><code>FAILED_TIMEOUT</code> <code>ask_human_inspect_arm_gateway</code></span><span class="fail" style="color:var(--muted)">※ 自律 interact Task はまだ実行しない</span></div></div>
+</div>
+<div class="skc ag-a" data-g="arm">
+<div class="skc-hd"><span class="skc-name">grasp</span><span class="skc-alias">grasp_target（占位）</span><span class="skc-risk">接触アーム動作</span></div>
+<div class="skc-row"><div class="skc-k w">WHAT</div><div>把持（現状は占位で、把持策略・持物検証は未実装）</div></div>
+<div class="skc-row"><div class="skc-k h">WHEN / HOW</div><div>safety_ok・静止・arm_gateway_ready・camera_image_fresh。target、destination</div></div>
+<div class="skc-row"><div class="skc-k d">DECISION CHECK</div><div><span class="q"><code>manipulation_supported</code> 要求操作は仮定でなく実装・標定済みか</span><span class="q"><code>end_state_verified</code> グリッパ命令でなく物体の最終状態を証拠で確認したか</span></div></div>
+<div class="skc-row"><div class="skc-k e">ERROR CHECK</div><div><span class="fail"><code>NEEDS_HUMAN</code> → target_not_found_or_grasp_not_confirmed</span><span class="fail"><code>FAILED_UNSUPPORTED</code> → unsupported_in_real</span><span class="fail" style="color:var(--muted)">証拠：target, destination, gateway_status, object_held</span></div></div>
+<div class="skc-row"><div class="skc-k r">RECOVERY</div><div><span class="fail"><code>NEEDS_HUMAN</code> <code>ask_human_confirm_grasp_action</code></span><span class="fail"><code>FAILED_UNSUPPORTED</code> <code>ask_human</code></span><span class="fail" style="color:var(--muted)">※ manipulate_object は UNSUPPORTED を明示</span></div></div>
+</div>
+<div class="skc ag-r" data-g="rec">
+<div class="skc-hd"><span class="skc-name">recover_localization_spin</span><span class="skc-alias">旧方式</span><span class="skc-risk">復旧動作</span></div>
+<div class="skc-row"><div class="skc-k w">WHAT</div><div>回転しながら定位を回復する旧復旧 Skill</div></div>
+<div class="skc-row"><div class="skc-k h">WHEN / HOW</div><div>safety_ok・AUTO 必須。timeout 24 s、angular_z 0.25</div></div>
+<div class="skc-row"><div class="skc-k d">DECISION CHECK</div><div><span class="q"><code>recovery_verified</code> 動作完了でなく新鮮な受理済み定位証拠で回復を確認したか</span><span class="q"><code>policy_allowed</code> 現行策略で明示的に許可されたか。未承認の回転は推奨しない</span></div></div>
+<div class="skc-row"><div class="skc-k e">ERROR CHECK</div><div><span class="fail"><code>FAILED_LOCALIZATION</code> → localization_related</span><span class="fail"><code>FAILED_TIMEOUT</code> → timeout_or_load</span><span class="fail" style="color:var(--muted)">証拠：localization_warning, gicp_score, recovery_action, recovery_initialpose, localization_requires_recovery</span></div></div>
+<div class="skc-row"><div class="skc-k r">RECOVERY</div><div><span class="fail"><code>FAILED_LOCALIZATION</code> <code>ask_human_set_pose</code></span><span class="fail"><code>FAILED_TIMEOUT</code> <code>ask_human_inspect_localization</code></span><span class="fail" style="color:var(--muted)">※ 新設計では recover_localization（PB-LOC-LOST）へ移行</span></div></div>
+</div>
+  </div>
+  <div class="gap-note">⚠️ 問題契約は全 34 の登録名に揃ったが、すべての executor が各 evidence_fields を実際に提供しているわけではない。値がない項目は null として扱い、正常と推定しない。新しい Skill は args_schema・preconditions・effects・failure_semantics・supervision と registry・executor を同時に登録する。</div>
+
+
+  <div class="backlink-row">
+    <a class="backlink" href="../../others-nav.html">← その他ページ一覧へ戻る</a>
+    <a class="backlink" href="../upper-side-agent/upper-side-agent-design-ja.html">Upper Side Agent 設計 →</a>
+    <span class="status-note">Mission / Navigation / Perception README ・ task-skill-redefine ・ skill_catalog.v2 ／ 更新：2026-10-21</span>
+  </div>
+
+</main>
+
+<footer>
+  <a href="../../others-nav.html">← その他ページ一覧</a> &nbsp;|&nbsp;
+  FY2026 Robot Harness System
+</footer>
+
+<script>
+document.querySelectorAll('.nav-btn[data-nav]').forEach(btn => {
+  btn.addEventListener('click', e => {
+    e.stopPropagation();
+    const id = btn.dataset.nav;
+    const drop = document.getElementById('nav-' + id);
+    const isOpen = drop.classList.contains('open');
+    document.querySelectorAll('.nav-drop.open').forEach(d => d.classList.remove('open'));
+    if (!isOpen) { drop.classList.add('open'); }
+  });
+});
+document.addEventListener('click', () => {
+  document.querySelectorAll('.nav-drop.open').forEach(d => d.classList.remove('open'));
+});
+</script>
+<script>
+document.querySelectorAll('#sk-filter .fbtn').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('#sk-filter .fbtn').forEach(x => x.classList.toggle('on', x === b));
+  const f = b.dataset.f;
+  document.querySelectorAll('#sk-cards .skc').forEach(c => { c.style.display = (f === 'all' || c.dataset.g === f) ? '' : 'none'; });
+}));
+</script>
+</body>
+</html>

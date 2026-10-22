@@ -1,0 +1,194 @@
+{
+  "mission_id": "6f2f5680cbf1",
+  "session_id": "20261012T115104Z-b8a37fd1",
+  "selection": {
+    "mission_id": "6f2f5680cbf1",
+    "start": "2026-10-12T12:01:53.193144+00:00",
+    "end": "2026-10-12T12:02:43.066054+00:00"
+  },
+  "dashboard_captured_at": "2026-10-12T12:23:02.337Z",
+  "dashboard_source": "Read-only GET /ws initial states, /api/config, and /report from http://127.0.0.1:8765",
+  "sources": [
+    {
+      "path": "debug-output/sessions/20261012T115104Z-b8a37fd1/missions/6f2f5680cbf1/human-report-6f2f5680cbf1.json",
+      "sha256": "06268310cb79b9b9932c2c5e3322441642ebe02b4cab334009d1cf636b5931ad"
+    },
+    {
+      "path": "debug-output/sessions/20261012T115104Z-b8a37fd1/agent/jev_calls.jsonl",
+      "sha256": "0cad3625c586e4e50a1a7e93a2fea5db8829fa778a3cb7a9f6f3740e037d1c27"
+    },
+    {
+      "path": "debug-output/sessions/20261012T115104Z-b8a37fd1/agent/skill_events.jsonl",
+      "sha256": "6ebf3738c660afc680fd37ae4dedb4f825ab0e7afb7ca6c30f31b94e1d24a2a7"
+    },
+    {
+      "path": "src/robot_agent/web/src/App.tsx",
+      "sha256": "c96a30545728aa91c7b7223d5b365dd4d93bbcd9f63c376366daa70423cb412a"
+    },
+    {
+      "path": "src/robot_agent/web/src/styles.css",
+      "sha256": "efbeb7ba7c0edbddd6465439c9ec22cd47cfd4125f2418f4b216fb445019cc12"
+    },
+    {
+      "path": "src/robot_agent/web/src/components/MissionPanel.tsx",
+      "sha256": "2acfc2d3db1544920eb76406bcd6c69506e9e9323734a3b36b5283ca374d0fc9"
+    },
+    {
+      "path": "src/robot_agent/web/src/components/MissionProgress.tsx",
+      "sha256": "b782d03fd1cf5a1849b49a0df0a428494f52557126d12bd6d64444a6a31e13af"
+    },
+    {
+      "path": "src/robot_agent/web/src/components/RecoveryPanel.tsx",
+      "sha256": "2a4939177557c1c4b878794dc2e16be83616b228404354eea830372f749324e5"
+    },
+    {
+      "path": "src/robot_agent/web/src/components/ReadinessPanel.tsx",
+      "sha256": "e4742c8205f0bd1617131cd877d4f4fa6ad23cf57842e274b15b9c42d780162d"
+    },
+    {
+      "path": "src/robot_agent/web/src/components/HealthDashboard.tsx",
+      "sha256": "e1dd0bccc1b558078a5dff950ceae6497fdf1a4eb25a064322e891ed4ba17f40"
+    },
+    {
+      "path": "todo-my/dashboard/health-dashboard-demo-assets/6f2f5680cbf1/dashboard-capture.json",
+      "sha256": "7e2d19fe355fe4a28b0d5529c5690b5151394a599de821eed8cd998760a87f19"
+    },
+    {
+      "path": "todo-my/dashboard/health-dashboard-demo-assets/6f2f5680cbf1/human-report.html",
+      "sha256": "fd266319c1b24739196b18c7c0c3a1d35aafc7525d2b9b6a4b282a4cb22ba41c"
+    }
+  ],
+  "images": [
+    {
+      "source": "debug-output/perception/6f2f5680cbf1:t1:t7:obs-5b2ddf4dd81a/observation_006.jpg",
+      "file": "health-dashboard-demo-assets/6f2f5680cbf1/images/01-observation_006.jpg",
+      "sha256": "b1bb31f7d51e2e4dbf2af5a562dd20c328a1628553444a62a8c478d49f1b324e"
+    },
+    {
+      "source": "debug-output/perception/6f2f5680cbf1:t1:t7:obs-5b2ddf4dd81a/observation_007.jpg",
+      "file": "health-dashboard-demo-assets/6f2f5680cbf1/images/02-observation_007.jpg",
+      "sha256": "ba17a45cd8e6e98e9e32d71b88b53ca5e3a9189c94ff96519ff8f8613854b891"
+    },
+    {
+      "source": "debug-output/perception/6f2f5680cbf1:t1:t7:obs-5b2ddf4dd81a/observation_008.jpg",
+      "file": "health-dashboard-demo-assets/6f2f5680cbf1/images/03-observation_008.jpg",
+      "sha256": "16bd911c1fba5b57ad9afd7812349fb58778ae32b8d21865bfd1700a73f970c4"
+    },
+    {
+      "source": "debug-output/perception/6f2f5680cbf1:t1:t7:obs-5b2ddf4dd81a/observation_000.jpg",
+      "file": "health-dashboard-demo-assets/6f2f5680cbf1/images/04-observation_000.jpg",
+      "sha256": "1c9ce6c5d1465077266fb260ff71df7a89f91fa890e2cac535c2b292010a0de1"
+    },
+    {
+      "source": "debug-output/perception/6f2f5680cbf1:t1:t7:obs-5b2ddf4dd81a/observation_001.jpg",
+      "file": "health-dashboard-demo-assets/6f2f5680cbf1/images/05-observation_001.jpg",
+      "sha256": "6360a59342f209d1afa661bb5a116816e8fd5d2fe2deceba7f2252faa582a101"
+    },
+    {
+      "source": "debug-output/perception/6f2f5680cbf1:t1:t7:obs-5b2ddf4dd81a/observation_002.jpg",
+      "file": "health-dashboard-demo-assets/6f2f5680cbf1/images/06-observation_002.jpg",
+      "sha256": "59a1b4cc48d4eb9120c82aaeab56e5bbbce72c1de5014d456ea027ca9a84fdce"
+    },
+    {
+      "source": "debug-output/perception/6f2f5680cbf1:t1:t7:obs-5b2ddf4dd81a/observation_003.jpg",
+      "file": "health-dashboard-demo-assets/6f2f5680cbf1/images/07-observation_003.jpg",
+      "sha256": "0424ba1afc8a58d3020c30c82170ea1cdedb6af2ff68507fac679e634ee16187"
+    },
+    {
+      "source": "debug-output/perception/6f2f5680cbf1:t1:t7:obs-5b2ddf4dd81a/observation_004.jpg",
+      "file": "health-dashboard-demo-assets/6f2f5680cbf1/images/08-observation_004.jpg",
+      "sha256": "3cd0f1cbd860ae8e2e0b5cb9d0ade248a1ad462b988f2bbdb0d1e6e1f4de156c"
+    },
+    {
+      "source": "debug-output/perception/6f2f5680cbf1:t1:t7:obs-5b2ddf4dd81a/observation_005.jpg",
+      "file": "health-dashboard-demo-assets/6f2f5680cbf1/images/09-observation_005.jpg",
+      "sha256": "4e623f2c563288d5b2d81d4345185a60ad0920b786d23a69f7368723d981be24"
+    },
+    {
+      "source": "debug-output/perception/6f2f5680cbf1:t1:t7:obs-5b2ddf4dd81a/annotated_observation_007_07b2650167eb.jpg",
+      "file": "health-dashboard-demo-assets/6f2f5680cbf1/images/10-annotated_observation_007_07b2650167eb.jpg",
+      "sha256": "5de6f3086ac7c035ef6efddf0ca933b910d85311a4c57ef8e87ba49f4c53f0de"
+    },
+    {
+      "source": "debug-output/perception/6f2f5680cbf1:t1:t7:obs-5b2ddf4dd81a/annotated_observation_007_6f442f22d315.jpg",
+      "file": "health-dashboard-demo-assets/6f2f5680cbf1/images/11-annotated_observation_007_6f442f22d315.jpg",
+      "sha256": "3098748f17157814ef0fb5902e4bf9f031e6815e90441a626b1c0431dbe77e4d"
+    },
+    {
+      "source": "debug-output/perception/6f2f5680cbf1:t2:obs-04be37173a14/observation_000.jpg",
+      "file": "health-dashboard-demo-assets/6f2f5680cbf1/images/12-observation_000.jpg",
+      "sha256": "1d83754e4fe7c2424901a185ccd3128234678fc66d15ea846e9944171f1b88c7"
+    },
+    {
+      "source": "debug-output/perception/6f2f5680cbf1:t2:obs-04be37173a14/observation_003.jpg",
+      "file": "health-dashboard-demo-assets/6f2f5680cbf1/images/13-observation_003.jpg",
+      "sha256": "54f7e23c4f4fd17586dad9c13fa16b620a162f8d3a0e9570771c868064fb1898"
+    },
+    {
+      "source": "debug-output/perception/6f2f5680cbf1:t2:obs-04be37173a14/observation_004.jpg",
+      "file": "health-dashboard-demo-assets/6f2f5680cbf1/images/14-observation_004.jpg",
+      "sha256": "85c29fc1be4f2ba99d1dd0e11d87ae4f84943516a521dd0d7df04ddac0ff7799"
+    },
+    {
+      "source": "debug-output/perception/6f2f5680cbf1:t2:obs-04be37173a14/observation_006.jpg",
+      "file": "health-dashboard-demo-assets/6f2f5680cbf1/images/15-observation_006.jpg",
+      "sha256": "7acdc0b171a71821a88444b7a5ac66ab2ccb21bff559ff8f2a53fe936a019879"
+    },
+    {
+      "source": "debug-output/perception/6f2f5680cbf1:t2:obs-04be37173a14/annotated_observation_000_2b2961a431b2.jpg",
+      "file": "health-dashboard-demo-assets/6f2f5680cbf1/images/16-annotated_observation_000_2b2961a431b2.jpg",
+      "sha256": "4277fde3505a93c61e17bb498029b6b0784e7edcade1dbc4c5f512095b97040a"
+    },
+    {
+      "source": "debug-output/perception/6f2f5680cbf1:t2:obs-04be37173a14/annotated_observation_006_2b2961a431b2.jpg",
+      "file": "health-dashboard-demo-assets/6f2f5680cbf1/images/17-annotated_observation_006_2b2961a431b2.jpg",
+      "sha256": "e2b22114b0763f8fc022a8bea77136f5102b3c3f37e4f0e92b8b45a63a48cd3e"
+    },
+    {
+      "source": "debug-output/perception/6f2f5680cbf1:t2:obs-04be37173a14/annotated_observation_004_2b2961a431b2.jpg",
+      "file": "health-dashboard-demo-assets/6f2f5680cbf1/images/18-annotated_observation_004_2b2961a431b2.jpg",
+      "sha256": "3d6195e0c6d8d534e69fe499896b78bf4369ad647b55e98025fa821d700886a8"
+    },
+    {
+      "source": "debug-output/perception/6f2f5680cbf1:t2:obs-04be37173a14/annotated_observation_003_2b2961a431b2.jpg",
+      "file": "health-dashboard-demo-assets/6f2f5680cbf1/images/19-annotated_observation_003_2b2961a431b2.jpg",
+      "sha256": "1beffe4e0190179d2cf9d7170768257f1903e0f0e7a4b76d48dea0a2e552c03b"
+    },
+    {
+      "source": "debug-output/perception/6f2f5680cbf1:t2:obs-04be37173a14/observation_001.jpg",
+      "file": "health-dashboard-demo-assets/6f2f5680cbf1/images/20-observation_001.jpg",
+      "sha256": "ca06635f14fd8110b205a0704ee88390bd65e7d8e7c38ad05ba0c5036994c1d3"
+    },
+    {
+      "source": "debug-output/perception/6f2f5680cbf1:t2:obs-04be37173a14/observation_002.jpg",
+      "file": "health-dashboard-demo-assets/6f2f5680cbf1/images/21-observation_002.jpg",
+      "sha256": "d7f933392b9c49299e2ac6f61068ebbdfd29c28051287849a1ba8853e31eb440"
+    },
+    {
+      "source": "debug-output/perception/6f2f5680cbf1:t2:obs-04be37173a14/observation_005.jpg",
+      "file": "health-dashboard-demo-assets/6f2f5680cbf1/images/22-observation_005.jpg",
+      "sha256": "8062a5bb0f96272d06df3e29bdef2977e541f2fab3c723944ee3f92d5b35422c"
+    },
+    {
+      "source": "debug-output/perception/6f2f5680cbf1:t2:obs-04be37173a14/observation_007.jpg",
+      "file": "health-dashboard-demo-assets/6f2f5680cbf1/images/23-observation_007.jpg",
+      "sha256": "c47b16709f3f96e36996bd073c44e31d455abe2303d533334b0a4a9ef1941cce"
+    },
+    {
+      "source": "debug-output/perception/6f2f5680cbf1:t2:obs-04be37173a14/observation_008.jpg",
+      "file": "health-dashboard-demo-assets/6f2f5680cbf1/images/24-observation_008.jpg",
+      "sha256": "c67bd0e8de8faa30107409a912831220b403bacc529965faad54dd09d0ffe90c"
+    }
+  ],
+  "limitations": [
+    "Historical snapshot, not a live health probe",
+    "Full Health/Recovery/control states are from dashboard_captured_at, not the earlier mission completion time",
+    "Recovery buttons retain the original layout; clicks only display an offline notice, without simulating recovery or publishing commands",
+    "Readiness/health ages are frozen at capture time; speech, robot control and Foxglove network operations are disabled",
+    "Navigation completion_class=task_tolerance, not strict Nav2 success",
+    "Reported car matches also include bus/truck; labels retained without correction",
+    "Capture paths projected into observations for the existing gallery; no new detections or observations generated",
+    "The stored recognition-contract tokens were redacted upstream; not reconstructed",
+    "Arm result proves recorded sim completion, not real hardware validation"
+  ]
+}
