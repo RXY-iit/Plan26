@@ -11,3 +11,20 @@ raw/
 # optional
 *.bag
 *.zip
+
+# reference materials not used by the pages (kept locally, not tracked)
+subpages/robot-3d-asset-ja/system2/referece/
+subpages/robot-3d-asset-ja/system2/media/
+subpages/robot-3d-asset-ja/blender/
+subpages/robot-3d-asset-ja/development/
+subpages/robot-3d-asset-ja/design-notes/
+subpages/robot-3d-asset-ja/localization/
+subpages/robot-3d-asset-ja/references/*
+!subpages/robot-3d-asset-ja/references/licenses/
+subpages/robot-3d-asset-ja/renders/*
+!subpages/robot-3d-asset-ja/renders/assembled.png
+subpages/robot-3d-asset-ja/3d-view/environment-review/
+subpages/robot-3d-asset-ja/3d-view/robot_capability_atlas_immersive-v1.html
+# readme / notes
+subpages/robot-3d-asset-ja/*.md
+subpages/robot-3d-asset-ja/**/README.md

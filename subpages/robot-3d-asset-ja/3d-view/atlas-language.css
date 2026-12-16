@@ -1,0 +1,110 @@
+/* Language details stay in the Atlas; the canvas fits the remaining space. */
+.language-entry{background:none;text-align:left;padding:0}
+.language-open .explore .copy{width:clamp(210px,18vw,270px);max-width:none}
+.language-open .explore h2{font-size:32px}
+.language-open .explore .lede{font-size:11px}
+.detail.language-detail{position:fixed;top:90px;right:2vw;bottom:66px;width:min(54vw,920px);max-height:none;padding:0;border-radius:16px;overflow:auto;overscroll-behavior:contain;background:#0e1929f5;z-index:7}
+.detail.language-detail>.detail-top{position:sticky;top:0;z-index:4;margin:0;padding:13px 18px;background:#111e30fa;border-bottom:1px solid #50678c50;backdrop-filter:blur(14px)}
+.language-content{--accent:#a9b9ff;--line:#2d405b;--muted:#a5b6cc;padding:16px 18px 22px;min-width:0}
+.language-content button{cursor:pointer;font:inherit}
+.language-content a:focus-visible,.language-content button:focus-visible{outline:2px solid #b6c7ff;outline-offset:3px}
+.language-content #levels{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-bottom:12px}
+.language-content #levels button{display:flex;flex-direction:column;gap:6px;align-items:flex-start;text-align:left;padding:10px 8px;border:1px solid var(--line);border-radius:8px;color:#a5b6cc;background:#142136;min-width:0}
+.language-content #levels b{font-size:14px;color:#cbd7ee}
+.language-content #levels small{font-size:9px;line-height:1.5}
+.language-content #levels button[aria-pressed=true]{border-color:#a5b6ff;background:#2c3b58;color:#fff}
+.language-sections{display:flex;gap:6px;position:sticky;top:57px;z-index:3;padding:8px 0 12px;margin:0 0 16px;background:#0e1929fa}
+.language-sections button{flex:1;border:1px solid #3f5372;border-radius:7px;background:#152238;color:#9fb4d3;padding:9px 6px;font-size:11px}
+.language-sections button[aria-pressed=true]{background:#344766;border-color:#a2b9e6;color:#f2f6ff}
+.language-content .level-heading{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:18px}
+.language-content .eyebrow,.language-content .section-label{font-size:9px;letter-spacing:.13em;color:var(--accent)}
+.language-content .eyebrow:before{display:none}
+.language-content .level-heading h2{font-size:23px;line-height:1.5;margin:5px 0;font-weight:500;letter-spacing:-.025em}
+.language-content .level-heading h2 span{color:var(--accent);margin-right:12px}
+.language-content .level-heading p{margin:0;font-size:11px;color:#a5b6cc}
+.language-content .status{padding:5px 9px;border:1px solid #477867;border-radius:30px;color:#8ed7be;font-size:9px;white-space:normal}
+.language-content .status.concept{border-color:#716143;color:#dfc390}
+.language-content .status.framework{border-color:#536896;color:#afc5f5}
+.language-content .detail-grid,.language-content .info-column,.language-content .demo-column{display:contents}
+.language-content .info-card,.language-content .demo-card{border:1px solid var(--line);border-radius:10px;background:#132035b0;padding:18px;margin-bottom:14px;min-width:0}
+.language-content h3{font-size:15px;line-height:1.65;margin:5px 0 12px;font-weight:550;letter-spacing:0}
+.language-content h4{font-size:12px;line-height:1.6;margin:16px 0 10px;color:#bfcee4;letter-spacing:0}
+.language-content p{font-size:12px;line-height:1.85;margin:10px 0;color:#acbdd4}
+.language-content code{font:11px/1.8 ui-monospace,monospace;color:#addbcd;overflow-wrap:anywhere}
+.language-content .examples-list{display:grid;gap:8px}
+.language-content .example{display:block;width:100%;border:1px solid var(--line);background:#0d1828;border-radius:8px;padding:12px;text-align:left;color:#e1eafa}
+.language-content .example[aria-pressed=true]{background:#263750;border-color:#a5b6ff}
+.language-content .example strong{display:block;font-size:12px;line-height:1.7;font-weight:500}
+.language-content .example code{display:block;margin-top:5px}
+.language-content .example small{display:block;font-size:10px;color:#9eb3ce;line-height:1.7;margin-top:3px}
+.language-content .flow{list-style:none;margin:12px 0 0;padding:0;display:flex;gap:7px;flex-wrap:wrap}
+.language-content .flow li{display:flex;align-items:center;gap:7px;max-width:100%}
+.language-content .flow li:after{content:'→';color:#849cbe}
+.language-content .flow li:last-child:after{content:''}
+.language-content .flow span{display:block;border:1px solid #425976;border-radius:7px;background:#18283c;padding:8px 10px;font:11px/1.6 ui-monospace,monospace;overflow-wrap:anywhere}
+.language-content .flow .flow-branch span{border-color:#8b754d;color:#e6cd9e}
+.language-content .loop-note{border-left:2px solid #78c7b1;padding-left:12px;color:#9ed4c6;font-size:11px;margin-top:18px}
+.language-content .tech-tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
+.language-content .tech-tags span{font-size:10px;border:1px solid var(--line);padding:4px 8px;border-radius:5px}
+.language-content .tech-link{font-size:11px;padding:9px 12px;background:#243b59;border:1px solid #718ab4;border-radius:7px;text-align:left;color:#d6e4ff}
+.language-content .evidence{font-size:11px;padding:12px 14px;border-left:2px solid #8199ca;background:#192b44;margin:14px 0 0}
+.language-content .demo-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}
+.language-content .demo-tabs button{background:#17253a;border:1px solid #425976;color:#bccde4;border-radius:6px;padding:8px 10px;font-size:11px}
+.language-content .demo-tabs button[aria-pressed=true]{background:#334466;color:#fff;border-color:#a1b9ef}
+.language-content .demo-toolbar{margin:12px 0;font-size:10px;color:#9eb3ce}
+.language-content iframe{display:block;width:100%;height:620px;border:0;border-radius:8px;background:#f5f8fc;color-scheme:light}
+.language-content .demo-note{font-size:10px;margin-top:14px}
+.language-content .case-input{font-size:17px;line-height:1.7;font-weight:450;color:#e6edf8;margin:18px 0}
+.language-content .case-result{margin-top:20px;padding:15px;background:#16332f;border:1px solid #3d7768;border-radius:8px}
+.language-content .case-result small{display:block;font-size:9px;letter-spacing:.1em;color:#9acdbf}
+.language-content .case-result p{color:#c5e7dc;font-size:12px}
+.language-content .case-boundary{margin-top:16px;font-size:11px}
+.language-content .compare{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+.language-content .compare>div{padding:14px;background:#18283c;border:1px solid var(--line);border-radius:8px;min-width:0}
+.language-content .compare b{display:block;font-size:12px}
+.language-content .compare p{font-size:11px}
+.language-content[data-language-tab=overview] .demo-card,.language-content[data-language-tab=overview] [data-language-field=technology],
+.language-content[data-language-tab=demo] .info-card,
+.language-content[data-language-tab=technology] .demo-card,
+.language-content[data-language-tab=technology] [data-language-field=capability],.language-content[data-language-tab=technology] [data-language-field=examples],.language-content[data-language-tab=technology] [data-language-field=flow]{display:none}
+/* Keep L0–L5 clickable on the smaller cone without covering its surface. */
+.language-open .scene-label[data-scene-level]{padding:5px 7px;font-size:10px;min-width:32px;text-align:center}
+.language-open .scene-label[data-scene-level] b{margin:0;font-size:10px}
+.language-open .scene-label[data-scene-level] .scene-level-name,.language-open .scene-label[data-scene-level] small{display:none}
+.language-open #exploreTag{display:none}
+@media(min-width:781px) and (max-width:1190px){.language-open .explore .copy{width:190px}.language-open .explore h2{font-size:28px}.language-open .view-switch button{font-size:9px}.language-open .mode-switch button{font-size:9px;padding:5px 7px}.detail.language-detail{width:52vw}.language-content{padding:12px}.language-content #levels small{display:none}.language-content #levels button{align-items:center}.language-content .info-card,.language-content .demo-card{padding:14px}.language-content .level-heading h2{font-size:21px}}
+@media(max-width:780px){
+ .detail.language-detail{top:44svh;left:3vw;right:3vw;bottom:53px;width:auto;max-height:none;z-index:11;border-radius:13px}
+ .detail.language-detail>.detail-top{padding:10px 12px;min-height:50px}
+ .language-detail .detail-top .label{font-size:9px;letter-spacing:.08em}
+ .language-content{padding:10px 12px 18px}
+ .language-content #levels{gap:4px;margin-bottom:6px}
+ .language-content #levels button{align-items:center;padding:6px}
+ .language-content #levels small{display:none}
+ .language-content #levels b{font-size:12px}
+ .language-sections{top:50px;gap:4px;margin-bottom:12px;padding:5px 0 9px}
+ .language-sections button{font-size:9px;padding:8px 3px}
+ .language-content .level-heading h2{font-size:20px}
+ .language-content .info-card,.language-content .demo-card{padding:12px}
+ .language-content iframe{height:560px}
+ .language-content .compare{grid-template-columns:1fr}
+ .language-content .case-input{font-size:15px}
+ .language-open .explore .copy{width:46vw;max-width:none;max-height:calc(44svh - 90px);padding-right:6px;background:#0a1321d9}
+ .language-open .explore h2{font-size:21px;margin:9px 0}
+ .language-open .explore .lede,.language-open .explore .under-note,.language-open .route-row,.language-open .route-hint,.language-open .panel-heading,.language-open .small-actions,.language-open .explore .model-link{display:none}
+ .language-open .mode-switch{gap:3px;margin-top:6px}
+ .language-open .mode-switch button{font-size:8px;padding:5px}
+ .language-open .view-switch button{font-size:8px;padding:5px 2px}
+ .language-open .level-list{grid-template-columns:1fr 1fr}
+ .language-open .level-row{font-size:8px;padding:5px 3px;gap:3px;min-height:28px}
+ .language-open .level-row b{font-size:9px}
+ .language-open .back-top{font-size:9px}
+ .language-open .scene-label[data-scene-level]{padding:3px 5px;min-width:25px}
+ .language-open .scene-label[data-scene-level] b{font-size:9px}
+}
+.language-content[data-language-tab=demo] .level-heading{margin-bottom:12px;align-items:center;gap:6px}
+.language-content[data-language-tab=demo] .level-heading .eyebrow,.language-content[data-language-tab=demo] .level-heading p{display:none}
+.language-content[data-language-tab=demo] .level-heading h2{font-size:18px;margin:0}
+.language-content[data-language-tab=demo] .demo-card{padding:0;border:0;background:none}
+.language-content[data-language-tab=demo] .demo-card>.section-label,.language-content[data-language-tab=demo] .demo-toolbar{display:none}
+.language-content[data-language-tab=demo] .demo-card>h3{font-size:13px;margin:8px 0}

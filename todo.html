@@ -357,6 +357,82 @@ footer a { color: rgba(255,255,255,.75); text-decoration: none; }
   font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .08em;
   color: var(--muted); margin: 22px 0 8px; padding-left: 4px;
 }
+
+/* ── Annual Schedule (moved from plan-fy26.html, scoped) ── */
+#schedule { padding: 40px 24px 8px; }
+#schedule .container { max-width: 1200px; margin: 0 auto; }
+#schedule .sec-tag {
+  display: inline-block; font-size: 11px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: .08em;
+  color: var(--accent); background: var(--accent-l);
+  padding: 3px 10px; border-radius: 4px; margin-bottom: 8px;
+}
+#schedule h2 { font-size: clamp(22px, 4vw, 32px); font-weight: 800; color: var(--text); margin-bottom: 6px; }
+#schedule .sec-desc { font-size: 15px; color: var(--muted); margin-bottom: 36px; }
+#schedule .widget {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--r); padding: 24px; margin: 32px 0;
+  box-shadow: var(--sh-sm); position: relative;
+}
+#schedule .widget::before {
+  content: attr(data-label);
+  position: absolute; top: -10px; left: 16px;
+  background: var(--accent); color: #fff;
+  font-family: var(--mono); font-size: 10px; font-weight: 700;
+  padding: 2px 10px; border-radius: 4px;
+  text-transform: uppercase; letter-spacing: .08em;
+}
+#schedule .gantt-wrap { overflow-x: auto; padding-bottom: 4px; }
+#schedule .gantt-grid {
+  display: grid; grid-template-columns: 128px repeat(12,1fr);
+  min-width: 780px; gap: 2px;
+}
+#schedule .gantt-header { padding: 5px 4px; font-family: var(--mono); font-size: 10px; color: var(--muted); text-align: center; }
+#schedule .gantt-label { padding: 6px 8px; font-size: 12px; font-weight: 600; color: var(--text2); display: flex; align-items: center; gap: 5px; }
+#schedule .gantt-cell { height: 28px; border-radius: 4px; }
+#schedule .gantt-cell.fill { background: var(--accent); opacity: .2; }
+#schedule .gantt-cell.fill.active { opacity: 1; box-shadow: 0 0 0 2px var(--accent-m); }
+#schedule .gantt-cell.fill.done { background: var(--green); opacity: .8; }
+#schedule .gantt-cell.fill.long { background: linear-gradient(90deg, var(--accent), var(--purple)); opacity: .7; }
+#schedule .phase-timeline { display: flex; flex-direction: column; gap: 8px; }
+#schedule .phase-item {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--r); overflow: hidden; cursor: pointer;
+  transition: border-color .2s, box-shadow .2s;
+}
+#schedule .phase-item:hover { border-color: var(--border2); box-shadow: var(--sh-sm); }
+#schedule .phase-item.active { border-color: var(--accent); border-left: 3px solid var(--accent); }
+#schedule .phase-item.done { border-color: var(--green); border-left: 3px solid var(--green); }
+#schedule .phase-summary {
+  display: flex; align-items: center; gap: 12px; padding: 14px 18px;
+}
+#schedule .phase-num {
+  font-family: var(--mono); font-size: 11px; font-weight: 700;
+  padding: 3px 8px; border-radius: 6px; flex-shrink: 0;
+}
+#schedule .phase-num.active { background: var(--accent-l); color: var(--accent); }
+#schedule .phase-num.done { background: var(--green-l); color: var(--green); }
+#schedule .phase-num.upcoming { background: var(--surface2); color: var(--muted); }
+#schedule .phase-name { font-size: 14px; font-weight: 700; color: var(--text); flex: 1; }
+#schedule .phase-month { font-family: var(--mono); font-size: 11px; color: var(--muted); flex-shrink: 0; }
+#schedule .phase-bar-wrap { flex: 1; max-width: 150px; }
+#schedule .phase-bar { height: 4px; background: var(--border); border-radius: 99px; overflow: hidden; }
+#schedule .phase-bar-fill { height: 100%; border-radius: 99px; transition: width 1s ease; }
+#schedule .phase-bar-fill.active { background: var(--accent); }
+#schedule .phase-bar-fill.done { background: var(--green); }
+#schedule .phase-bar-fill.upcoming { background: var(--border2); }
+#schedule .phase-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+#schedule .phase-pct { font-family: var(--mono); font-size: 11px; color: var(--muted); width: 32px; text-align: right; }
+#schedule .phase-chevron { color: var(--muted); font-size: 12px; transition: transform .25s; }
+#schedule .phase-item.open .phase-chevron { transform: rotate(180deg); }
+#schedule .phase-detail { max-height: 0; overflow: hidden; transition: max-height .4s cubic-bezier(.4,0,.2,1); }
+#schedule .phase-item.open .phase-detail { max-height: 260px; border-top: 1px solid var(--border); }
+#schedule .phase-detail-inner { padding: 16px 18px 18px; background: var(--surface2); }
+#schedule .phase-tasks { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+#schedule .phase-output { font-size: 13px; color: var(--green); display: flex; align-items: center; gap: 5px; }
+#schedule .phase-output::before { content: '→'; font-weight: 700; }
+#schedule .reveal { opacity: 0; transform: translateY(20px); transition: opacity .6s ease, transform .6s ease; }
+#schedule .reveal.visible { opacity: 1; transform: none; }
 </style>
 </head>
 <body>
@@ -437,6 +513,478 @@ footer a { color: rgba(255,255,255,.75); text-decoration: none; }
     </div>
   </div>
 </div>
+
+<!-- ANNUAL SCHEDULE (moved from plan-fy26.html) -->
+<section id="schedule">
+  <div class="container">
+    <span class="sec-tag">Annual Schedule</span>
+    <h2>年間スケジュール</h2>
+    <p class="sec-desc">Phase 0〜9 ― クリックで詳細を展開</p>
+
+    <div class="widget reveal" data-label="GANTT VIEW">
+      <!-- L1/L2/L3 band legend -->
+      <div style="display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap;align-items:center;">
+        <span style="font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-right:4px;">Level帯：</span>
+        <span style="display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;color:var(--accent);background:rgba(37,99,235,.08);border:1px solid rgba(37,99,235,.2);padding:3px 10px;border-radius:6px;">■ L1 基盤 (Ph0–1)</span>
+        <span style="display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;color:var(--amber);background:rgba(217,119,6,.08);border:1px solid rgba(217,119,6,.2);padding:3px 10px;border-radius:6px;">■ L2 Harness中層 (Ph2–5)</span>
+        <span style="display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;color:var(--purple);background:rgba(124,58,237,.08);border:1px solid rgba(124,58,237,.2);padding:3px 10px;border-radius:6px;">■ L3 高階 (Ph6–8)</span>
+        <span style="display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;color:#0891b2;background:rgba(6,182,212,.08);border:1px solid rgba(6,182,212,.35);padding:3px 10px;border-radius:6px;">🔁 Sim 環境構築 · 検証&amp;RL · 2Real</span>
+        <span style="font-size:10px;color:var(--muted2);margin-left:auto;">← マウスオーバーで目標を表示</span>
+      </div>
+      <div class="gantt-wrap">
+        <div class="gantt-grid">
+          <div class="gantt-header"></div>
+          <div class="gantt-header">4月</div><div class="gantt-header">5月</div><div class="gantt-header">6月</div>
+          <div class="gantt-header">7月</div><div class="gantt-header">8月</div><div class="gantt-header">9月</div>
+          <div class="gantt-header">10月</div><div class="gantt-header">11月</div><div class="gantt-header">12月</div>
+          <div class="gantt-header">1月</div><div class="gantt-header">2月</div><div class="gantt-header">3月</div>
+
+          <!-- L1 基盤 band -->
+          <div class="gantt-label" style="border-left:3px solid var(--accent);" title="L1 基盤 | 安定したロボット基盤 + LLM接続 + アーム基礎IK + Isaac Sim立ち上げ">
+            <span style="color:var(--accent);font-weight:800;">L1</span> <span style="font-size:10px;color:var(--accent);">Ph0 基盤整備</span>
+          </div>
+          <div class="gantt-cell fill active" data-level="l1" data-tip="Ph0 ロボット基盤の安定化&#10;センサー全接続・LLM基礎・アームIK・Sim起動"></div>
+          <div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div>
+
+          <div class="gantt-label" style="border-left:3px solid var(--accent);" title="L1 基盤 | SLAM + Nav2 + Isaac Sim環境 | 目標: A→B自律移動 + Sim両対応">
+            <span style="color:var(--accent);font-weight:800;">L1</span> <span style="font-size:10px;color:var(--accent);">Ph1 移動+Sim</span>
+          </div>
+          <div class="gantt-cell"></div>
+          <div class="gantt-cell" style="background:rgba(37,99,235,.55);border-radius:4px;" data-level="l1" data-tip="Ph1 A→B 自律移動（実機・Sim）&#10;SLAM + Nav2 実機・Isaac Sim 両対応"></div>
+          <div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div>
+
+          <!-- L2 Harness中層 band -->
+          <div class="gantt-label" style="border-left:3px solid var(--amber);" title="L2 Harness | Skill/Tool Layer | 目標: Nav+Arm を MCP Tool として AI が呼び出し可能">
+            <span style="color:var(--amber);font-weight:800;">L2</span> <span style="font-size:10px;color:var(--amber);">Ph2 Skill Layer</span>
+          </div>
+          <div class="gantt-cell"></div><div class="gantt-cell"></div>
+          <div class="gantt-cell" style="background:rgba(217,119,6,.7);border-radius:4px;" data-level="l2" data-tip="Ph2 Skill Layer 構築&#10;Nav・Arm を同一 API で AI Tool Call 可能"></div>
+          <div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div>
+
+          <div class="gantt-label" style="border-left:3px solid var(--amber);" title="L2 Harness | Agent v1 | 目標: Mission+Navigation+Vision Agent による最小タスクループ確立">
+            <span style="color:var(--amber);font-weight:800;">L2</span> <span style="font-size:10px;color:var(--amber);">Ph3 Agent v1</span>
+          </div>
+          <div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div>
+          <div class="gantt-cell" style="background:rgba(217,119,6,.7);border-radius:4px;" data-level="l2" data-tip="Ph3 Agent v1 起動&#10;Mission+Navigation+Vision Agent で最小ループ確立"></div>
+          <div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div>
+
+          <div class="gantt-label" style="border-left:3px solid var(--amber);" title="L2 Harness | Recovery Agent | 目標: 失敗検知・自動リプランニングでタスク継続">
+            <span style="color:var(--amber);font-weight:800;">L2</span> <span style="font-size:10px;color:var(--amber);">Ph4 Recovery Agent</span>
+          </div>
+          <div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div>
+          <div class="gantt-cell" style="background:rgba(217,119,6,.7);border-radius:4px;" data-level="l2" data-tip="Ph4 Recovery Agent 実装&#10;MoveTo/SearchObject 失敗時の自動リプランニング"></div>
+          <div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div>
+
+          <div class="gantt-label" style="border-left:3px solid var(--amber);" title="L2 Harness | Manipulation Agent | 目標: Isaac Sim 先行で Arm Pick&amp;Place、その後実機接続">
+            <span style="color:var(--amber);font-weight:800;">L2</span> <span style="font-size:10px;color:var(--amber);">Ph5 Manipulation Agent</span>
+          </div>
+          <div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div>
+          <div class="gantt-cell" style="background:rgba(217,119,6,.7);border-radius:4px;" data-level="l2" data-tip="Ph5 Manipulation Agent 統合&#10;Isaac Sim Only → 実機アーム接続・Pick&amp;Place"></div>
+          <div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div>
+
+          <!-- L3 高階 band -->
+          <div class="gantt-label" style="border-left:3px solid var(--purple);" title="L3 高階 | Memory + World Model | 目標: 過去タスク・環境状態を記憶し長期運用を支える">
+            <span style="color:var(--purple);font-weight:800;">L3</span> <span style="font-size:10px;color:var(--purple);">Ph6 Memory+World</span>
+          </div>
+          <div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div>
+          <div class="gantt-cell" style="background:rgba(124,58,237,.6);border-radius:4px;" data-level="l3" data-tip="Ph6 Memory + World Model&#10;Episodic Memory・長期運用対応"></div>
+          <div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div>
+
+          <div class="gantt-label" style="border-left:3px solid var(--purple);" title="L3 高階 | Digital Twin（横断的） | 目標: Real⇄Sim⇄Mission State⇄Environment State を Ph2–7 全期間で同期・検証">
+            <span style="color:var(--purple);font-weight:800;">L3</span> <span style="font-size:10px;color:var(--purple);">Ph7 Digital Twin</span>
+          </div>
+          <div class="gantt-cell"></div><div class="gantt-cell"></div>
+          <div class="gantt-cell" style="background:rgba(124,58,237,.32);border-radius:4px;border:1px dashed rgba(124,58,237,.55);" data-level="l3" data-tip="Ph7 Digital Twin（横断的）&#10;Real⇄Sim⇄Mission State⇄Environment State を Ph2–7 全体で検証"></div>
+          <div class="gantt-cell" style="background:rgba(124,58,237,.32);border-radius:4px;border:1px dashed rgba(124,58,237,.55);" data-level="l3" data-tip="Ph7 Digital Twin（横断的）&#10;Real⇄Sim⇄Mission State⇄Environment State を Ph2–7 全体で検証"></div>
+          <div class="gantt-cell" style="background:rgba(124,58,237,.32);border-radius:4px;border:1px dashed rgba(124,58,237,.55);" data-level="l3" data-tip="Ph7 Digital Twin（横断的）&#10;Real⇄Sim⇄Mission State⇄Environment State を Ph2–7 全体で検証"></div>
+          <div class="gantt-cell" style="background:rgba(124,58,237,.32);border-radius:4px;border:1px dashed rgba(124,58,237,.55);" data-level="l3" data-tip="Ph7 Digital Twin（横断的）&#10;Real⇄Sim⇄Mission State⇄Environment State を Ph2–7 全体で検証"></div>
+          <div class="gantt-cell" style="background:rgba(124,58,237,.32);border-radius:4px;border:1px dashed rgba(124,58,237,.55);" data-level="l3" data-tip="Ph7 Digital Twin（横断的）&#10;Real⇄Sim⇄Mission State⇄Environment State を Ph2–7 全体で検証"></div>
+          <div class="gantt-cell" style="background:rgba(124,58,237,.32);border-radius:4px;border:1px dashed rgba(124,58,237,.55);" data-level="l3" data-tip="Ph7 Digital Twin（横断的）&#10;Real⇄Sim⇄Mission State⇄Environment State を Ph2–7 全体で検証"></div>
+          <div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div>
+
+          <div class="gantt-label" style="border-left:3px solid var(--purple);" title="L3 高階 | デモ完成 DDL: Dec 2026 | 目標: 全Level 1-3シナリオ実証完了">
+            <span style="color:var(--purple);font-weight:800;">L3</span> <span style="font-size:10px;color:var(--purple);">Ph8 デモ ⭐DDL</span>
+          </div>
+          <div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div>
+          <div class="gantt-cell" style="background:rgba(124,58,237,.6);border:2px solid var(--purple);border-radius:4px;" data-level="l3" data-tip="Ph8 デモ完成 ⭐ DDL Dec 2026&#10;Level 1-3 全シナリオ実証完了"></div>
+          <div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div>
+
+          <div class="gantt-label" title="論文・発表 2027年">
+            <span style="color:var(--green);font-weight:800;">📄</span> <span style="font-size:10px;color:var(--muted);">Ph9 論文</span>
+          </div>
+          <div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div>
+          <div class="gantt-cell fill long"></div><div class="gantt-cell fill long"></div><div class="gantt-cell fill long"></div>
+
+          <!-- Sim: 3 rows aligned to L1/L2/L3 -->
+          <!-- Row 1: Sim環境構築 (L1 aligned Ph0–1) -->
+          <div class="gantt-label" style="border-left:3px solid rgba(6,182,212,.7);" title="Sim 環境構築 — Isaac Sim 立ち上げ・ROS2 Bridge・Sim/実機同期">
+            <span style="color:#0891b2;font-weight:800;font-size:11px;">Sim</span><span style="font-size:9px;color:#0891b2;margin-left:3px;">環境構築</span>
+          </div>
+          <div class="gantt-cell" style="background:rgba(6,182,212,.45);border-radius:4px;" data-level="sim" data-tip="Sim 環境構築 Ph0&#10;Isaac Sim 基礎立ち上げ・ROS2 Bridge 接続"></div>
+          <div class="gantt-cell" style="background:rgba(6,182,212,.45);border-radius:4px;" data-level="sim" data-tip="Sim 環境構築 Ph1&#10;mobile + arm Sim 同期・Sim/実機 両対応"></div>
+          <div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div>
+
+          <!-- Row 2: 検証&RL環境 (L2 aligned Ph2–5) -->
+          <div class="gantt-label" style="border-left:3px solid rgba(6,182,212,.7);" title="Sim 検証&RL — Skill/Agent/Recovery Sim 検証・Manipulation Sim 訓練">
+            <span style="color:#0891b2;font-weight:800;font-size:11px;">Sim</span><span style="font-size:9px;color:#0891b2;margin-left:3px;">検証&amp;RL</span>
+          </div>
+          <div class="gantt-cell"></div><div class="gantt-cell"></div>
+          <div class="gantt-cell" style="background:rgba(6,182,212,.5);border-radius:4px;" data-level="sim" data-tip="検証&RL環境 Ph2&#10;Skill 動作 Sim 検証"></div>
+          <div class="gantt-cell" style="background:rgba(6,182,212,.5);border-radius:4px;" data-level="sim" data-tip="検証&RL環境 Ph3&#10;Agent v1 Sim 検証"></div>
+          <div class="gantt-cell" style="background:rgba(6,182,212,.5);border-radius:4px;" data-level="sim" data-tip="検証&RL環境 Ph4&#10;Recovery Agent Sim 検証"></div>
+          <div class="gantt-cell" style="background:rgba(6,182,212,.55);border-radius:4px;" data-level="sim" data-tip="検証&RL環境 Ph5&#10;Manipulation Agent Sim 訓練（Isaac Sim Pick&amp;Place）"></div>
+          <div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div>
+
+          <!-- Row 3: Sim2Real (L3 aligned Ph6–8) -->
+          <div class="gantt-label" style="border-left:3px solid rgba(6,182,212,.7);" title="Sim2Real — Memory運用検証・Digital Twin同期・デモ両検証">
+            <span style="color:#0891b2;font-weight:800;font-size:11px;">Sim</span><span style="font-size:9px;color:#0891b2;margin-left:3px;">2Real</span>
+          </div>
+          <div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div>
+          <div class="gantt-cell" style="background:rgba(6,182,212,.6);border-radius:4px;" data-level="sim" data-tip="Sim2Real Ph6&#10;Memory + World Model 長期運用 Sim 検証"></div>
+          <div class="gantt-cell" style="background:rgba(6,182,212,.6);border-radius:4px;" data-level="sim" data-tip="Sim2Real Ph7&#10;Digital Twin（横断的）Real⇄Sim 同期検証"></div>
+          <div class="gantt-cell" style="background:rgba(6,182,212,.6);border-radius:4px;" data-level="sim" data-tip="Sim2Real Ph8&#10;デモ Sim/実機 両検証"></div>
+          <div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+    // Gantt hover tooltip — Level color coded with emphasized header
+    (function(){
+      const lvColor={l1:'#2563eb',l2:'#d97706',l3:'#7c3aed',sim:'#0891b2'};
+      const lvBg   ={l1:'rgba(37,99,235,.22)',l2:'rgba(217,119,6,.22)',l3:'rgba(124,58,237,.22)',sim:'rgba(6,182,212,.22)'};
+
+      const tip=document.createElement('div');
+      tip.style.cssText='position:fixed;z-index:9999;background:#0f172a;border-radius:10px;pointer-events:none;opacity:0;transition:opacity .15s;max-width:300px;box-shadow:0 6px 24px rgba(0,0,0,.45);overflow:hidden;border:1px solid rgba(255,255,255,.07);';
+      const tipHead=document.createElement('div');
+      tipHead.style.cssText='padding:9px 14px 7px;font-size:13px;font-weight:800;letter-spacing:.01em;line-height:1.3;';
+      const tipBody=document.createElement('div');
+      tipBody.style.cssText='padding:6px 14px 9px;font-size:11px;color:rgba(241,245,249,.75);line-height:1.65;white-space:pre-wrap;';
+      tip.appendChild(tipHead);
+      tip.appendChild(tipBody);
+      document.body.appendChild(tip);
+
+      document.querySelectorAll('[data-tip]').forEach(el=>{
+        el.addEventListener('mouseenter',e=>{
+          const parts=el.dataset.tip.split('\n');
+          const lv=el.dataset.level||'';
+          const c=lvColor[lv]||'#94a3b8';
+          const bg=lvBg[lv]||'rgba(148,163,184,.18)';
+          tipHead.textContent=parts[0];
+          tipHead.style.color=c;
+          tipHead.style.background=bg;
+          tipBody.textContent=parts.slice(1).join('\n');
+          tip.style.opacity='1';
+        });
+        el.addEventListener('mousemove',e=>{tip.style.left=(e.clientX+16)+'px';tip.style.top=(e.clientY-12)+'px';});
+        el.addEventListener('mouseleave',()=>{tip.style.opacity='0';});
+      });
+    })();
+    </script>
+
+    <!-- Phase accordion -->
+    <div style="margin-top:32px;">
+      <div style="font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:14px;">各フェーズ詳細</div>
+      <div class="phase-timeline">
+      <!-- Ph0 — active, 78% done -->
+      <div class="phase-item active open" onclick="togglePhase(this)" style="border-left:3px solid var(--accent);">
+        <div class="phase-summary">
+          <span class="phase-dot" style="background:var(--accent)"></span>
+          <div class="phase-name">Ph0 — ロボット基盤の安定化</div>
+          <div class="phase-tags" style="display:flex;gap:4px;margin-left:8px;">
+            <span style="font-size:10px;font-weight:700;background:var(--accent-l);color:var(--accent);border:1px solid var(--accent-m);padding:1px 6px;border-radius:4px;">L1</span>
+            <span style="font-size:10px;background:var(--green-l);color:var(--green);border:1px solid rgba(5,150,105,.2);padding:1px 6px;border-radius:4px;">完了</span>
+          </div>
+          <div class="phase-pct" style="color:var(--accent);font-weight:700;">100%</div>
+          <div class="phase-bar-wrap" style="flex:1;max-width:80px;height:4px;background:var(--surface2);border-radius:2px;margin:0 10px;">
+            <div style="width:100%;height:100%;background:var(--accent);border-radius:2px;"></div>
+          </div>
+          <span class="phase-chevron">▾</span>
+        </div>
+        <div class="phase-detail">
+          <div class="phase-detail-inner">
+            <div style="font-size:12px;color:var(--muted);margin-bottom:10px;">目標: ハードウェア・ROS2 基盤を完全に安定化。センサー統合・手動操作・TF整合確認まで完了。</div>
+            <div class="phase-tasks">
+        <span style="font-size:11px;padding:3px 8px;border-radius:4px;background:var(--green-l);color:var(--green);border:1px solid rgba(5,150,105,.2);">✅ ROS2 確認</span>
+        <span style="font-size:11px;padding:3px 8px;border-radius:4px;background:var(--green-l);color:var(--green);border:1px solid rgba(5,150,105,.2);">✅ ノード・トピック確認</span>
+        <span style="font-size:11px;padding:3px 8px;border-radius:4px;background:var(--green-l);color:var(--green);border:1px solid rgba(5,150,105,.2);">✅ Joy-Con 手動操作</span>
+        <span style="font-size:11px;padding:3px 8px;border-radius:4px;background:var(--green-l);color:var(--green);border:1px solid rgba(5,150,105,.2);">✅ SOARM101 動作確認</span>
+        <span style="font-size:11px;padding:3px 8px;border-radius:4px;background:var(--green-l);color:var(--green);border:1px solid rgba(5,150,105,.2);">✅ Lidar 追加 (MID360)</span>
+        <span style="font-size:11px;padding:3px 8px;border-radius:4px;background:var(--green-l);color:var(--green);border:1px solid rgba(5,150,105,.2);">✅ 通信テスト</span>
+        <span style="font-size:11px;padding:3px 8px;border-radius:4px;background:var(--green-l);color:var(--green);border:1px solid rgba(5,150,105,.2);">✅ 全センサー TF 整合確認</span>
+        <span style="font-size:11px;padding:3px 8px;border-radius:4px;background:var(--green-l);color:var(--green);border:1px solid rgba(5,150,105,.2);">✅ 上下機構テスト</span>
+            </div>
+            </div>
+        </div>
+      </div>
+
+      <!-- Ph1 — L1, upcoming -->
+      <div class="phase-item" onclick="togglePhase(this)" style="border-left:3px solid var(--accent);">
+        <div class="phase-summary">
+          <span class="phase-dot" style="background:var(--border2)"></span>
+          <div class="phase-name">Ph1 — A→B 自律移動（実機・Sim）</div>
+          <div class="phase-tags" style="display:flex;gap:4px;margin-left:8px;">
+            <span style="font-size:10px;font-weight:700;background:var(--accent-l);color:var(--accent);border:1px solid var(--accent-m);padding:1px 6px;border-radius:4px;">L1</span>
+            <span style="font-size:10px;background:var(--green-l);color:var(--green);border:1px solid rgba(5,150,105,.2);padding:1px 6px;border-radius:4px;">完了</span>
+          </div>
+          <div class="phase-pct" style="color:var(--accent);font-weight:700;">100%</div>
+          <div class="phase-bar-wrap" style="flex:1;max-width:80px;height:4px;background:var(--surface2);border-radius:2px;margin:0 10px;">
+            <div style="width:100%;height:100%;background:var(--accent);border-radius:2px;"></div>
+          </div>
+          <span class="phase-chevron">▾</span>
+        </div>
+        <div class="phase-detail">
+          <div class="phase-detail-inner">
+            <div style="font-size:12px;color:var(--muted);margin-bottom:10px;">目標: SLAM + Nav2 実機・Isaac Sim 両対応の A→B 自律移動を確立。</div>
+            <div class="phase-tasks">
+        <span style="font-size:11px;padding:3px 8px;border-radius:4px;background:var(--green-l);color:var(--green);border:1px solid rgba(5,150,105,.2);">✅ システム分層設計</span>
+        <span style="font-size:11px;padding:3px 8px;border-radius:4px;background:var(--green-l);color:var(--green);border:1px solid rgba(5,150,105,.2);">✅ センサー確認</span>
+        <span style="font-size:11px;padding:3px 8px;border-radius:4px;background:var(--green-l);color:var(--green);border:1px solid rgba(5,150,105,.2);">✅ TF 構築</span>
+        <span style="font-size:11px;padding:3px 8px;border-radius:4px;background:var(--green-l);color:var(--green);border:1px solid rgba(5,150,105,.2);">✅ 底盤制御</span>
+        <span style="font-size:11px;padding:3px 8px;border-radius:4px;background:var(--green-l);color:var(--green);border:1px solid rgba(5,150,105,.2);">✅ SLAM 検証</span>
+        <span style="font-size:11px;padding:3px 8px;border-radius:4px;background:var(--green-l);color:var(--green);border:1px solid rgba(5,150,105,.2);">✅ Nav2 設定</span>
+        <span style="font-size:11px;padding:3px 8px;border-radius:4px;background:var(--green-l);color:var(--green);border:1px solid rgba(5,150,105,.2);">✅ ナビテスト</span>
+            </div>
+        <span style="font-size:11px;padding:3px 8px;border-radius:4px;background:var(--green-l);color:var(--green);border:1px solid rgba(5,150,105,.2);">✅ 安定性チューニング</span>
+        <span style="font-size:11px;padding:3px 8px;border-radius:4px;background:var(--green-l);color:var(--green);border:1px solid rgba(5,150,105,.2);">✅ Isaac Sim シミュレーション環境構築</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+        <!-- Ph2 — L2 -->
+        <div class="phase-item" onclick="togglePhase(this)" style="border-left:3px solid var(--amber);">
+          <div class="phase-summary">
+            <span class="phase-dot" style="background:var(--border2)"></span>
+            <div class="phase-name">Ph2 — Skill Layer 構築</div>
+            <div class="phase-tags" style="display:flex;gap:4px;margin-left:8px;">
+              <span style="font-size:10px;font-weight:700;background:var(--amber-l);color:var(--amber);border:1px solid rgba(217,119,6,.2);padding:1px 6px;border-radius:4px;">L2</span>
+                          <span style="font-size:10px;background:var(--green-l);color:var(--green);border:1px solid rgba(5,150,105,.2);padding:1px 6px;border-radius:4px;">完了</span>
+            </div>
+            <div class="phase-pct">100%</div>
+            <div class="phase-bar-wrap" style="flex:1;max-width:80px;height:4px;background:var(--surface2);border-radius:2px;margin:0 10px;">
+              <div style="width:100%;height:100%;background:var(--amber);border-radius:2px;"></div>
+            </div>
+            <span class="phase-chevron">▾</span>
+          </div>
+          <div class="phase-detail">
+            <div class="phase-detail-inner">
+              <div style="font-size:12px;color:var(--muted);margin-bottom:10px;">目標: Nav・Arm を統一 SkillResult で AI が Tool Call 可能にする基礎 Skill 群を実装する。</div>
+              <div class="phase-tasks">
+                <span style="font-size:11px;padding:3px 8px;border-radius:4px;background:var(--surface2);color:var(--muted);border:1px solid var(--border);">🔲 Skill Registry</span>
+                <span style="font-size:11px;padding:3px 8px;border-radius:4px;background:var(--surface2);color:var(--muted);border:1px solid var(--border);">🔲 SkillResult統一(confidence/success)</span>
+                <span style="font-size:11px;padding:3px 8px;border-radius:4px;background:var(--surface2);color:var(--muted);border:1px solid var(--border);">🔲 MoveToSkill→Nav2</span>
+                <span style="font-size:11px;padding:3px 8px;border-radius:4px;background:var(--surface2);color:var(--muted);border:1px solid var(--border);">🔲 DetectObjectSkill(mock→YOLO/VLM)</span>
+                <span style="font-size:11px;padding:3px 8px;border-radius:4px;background:var(--surface2);color:var(--muted);border:1px solid var(--border);">🔲 LookAroundSkill / ReportSkill</span>
+                <span style="font-size:11px;padding:3px 8px;border-radius:4px;background:var(--surface2);color:var(--muted);border:1px solid var(--border);">🔲 Sim+実機 両対応</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Ph3 — L2 -->
+        <div class="phase-item" onclick="togglePhase(this)" style="border-left:3px solid var(--amber);">
+          <div class="phase-summary">
+            <span class="phase-dot" style="background:var(--border2)"></span>
+            <div class="phase-name">Ph3 — Agent v1（Mission+Navigation+Vision）</div>
+            <div class="phase-tags" style="display:flex;gap:4px;margin-left:8px;">
+              <span style="font-size:10px;font-weight:700;background:var(--amber-l);color:var(--amber);border:1px solid rgba(217,119,6,.2);padding:1px 6px;border-radius:4px;">L2</span>
+                          <span style="font-size:10px;background:var(--green-l);color:var(--green);border:1px solid rgba(5,150,105,.2);padding:1px 6px;border-radius:4px;">完了</span>
+            </div>
+            <div class="phase-pct">100%</div>
+            <div class="phase-bar-wrap" style="flex:1;max-width:80px;height:4px;background:var(--surface2);border-radius:2px;margin:0 10px;">
+              <div style="width:100%;height:100%;background:var(--amber);border-radius:2px;"></div>
+            </div>
+            <span class="phase-chevron">▾</span>
+          </div>
+          <div class="phase-detail">
+            <div class="phase-detail-inner">
+              <div style="font-size:12px;color:var(--muted);margin-bottom:10px;">目標: 自然言語タスクを MissionAgent が plan に変換し、Skill を順次呼び出して完了まで自律実行する最小ループを確立する。</div>
+              <div class="phase-tasks">
+                <span style="font-size:11px;padding:3px 8px;border-radius:4px;background:var(--surface2);color:var(--muted);border:1px solid var(--border);">🔲 MissionAgent(State/Rule/Planner/Dispatcher)</span>
+                <span style="font-size:11px;padding:3px 8px;border-radius:4px;background:var(--surface2);color:var(--muted);border:1px solid var(--border);">🔲 llm_plan() 一回呼び出し</span>
+                <span style="font-size:11px;padding:3px 8px;border-radius:4px;background:var(--surface2);color:var(--muted);border:1px solid var(--border);">🔲 Nav/Vision Agent 内部モジュール化</span>
+                <span style="font-size:11px;padding:3px 8px;border-radius:4px;background:var(--surface2);color:var(--muted);border:1px solid var(--border);">🔲 最小タスク実行テスト</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Ph4 — L2 -->
+        <div class="phase-item" onclick="togglePhase(this)" style="border-left:3px solid var(--amber);">
+          <div class="phase-summary">
+            <span class="phase-dot" style="background:var(--border2)"></span>
+            <div class="phase-name">Ph4 — Recovery Agent</div>
+            <div class="phase-tags" style="display:flex;gap:4px;margin-left:8px;">
+              
+              <span style="font-size:10px;font-weight:700;background:var(--amber-l);color:var(--amber);border:1px solid rgba(217,119,6,.2);padding:1px 6px;border-radius:4px;">L2</span>
+                          <span style="font-size:10px;background:var(--green-l);color:var(--green);border:1px solid rgba(5,150,105,.2);padding:1px 6px;border-radius:4px;">進行中</span>
+            </div>
+            <div class="phase-pct">0%</div>
+            <div class="phase-bar-wrap" style="flex:1;max-width:80px;height:4px;background:var(--surface2);border-radius:2px;margin:0 10px;">
+              <div style="width:0%;height:100%;background:var(--amber);border-radius:2px;"></div>
+            </div>
+            <span class="phase-chevron">▾</span>
+          </div>
+          <div class="phase-detail">
+            <div class="phase-detail-inner">
+              <div style="font-size:12px;color:var(--muted);margin-bottom:10px;">目標: MoveTo失敗・SearchObject失敗などの定義済み失敗パターンを検知し、自動リプランニングでタスクを継続する。</div>
+              <div class="phase-tasks">
+                <span style="font-size:11px;padding:3px 8px;border-radius:4px;background:var(--surface2);color:var(--muted);border:1px solid var(--border);">🔲 失敗閾値の明示化(Skill引数化)</span>
+                <span style="font-size:11px;padding:3px 8px;border-radius:4px;background:var(--surface2);color:var(--muted);border:1px solid var(--border);">🔲 ClearCostmap+Retry</span>
+                <span style="font-size:11px;padding:3px 8px;border-radius:4px;background:var(--surface2);color:var(--muted);border:1px solid var(--border);">🔲 Rotate+Retry</span>
+                <span style="font-size:11px;padding:3px 8px;border-radius:4px;background:var(--surface2);color:var(--muted);border:1px solid var(--border);">🔲 retry上限→Human報告</span>
+                <span style="font-size:11px;padding:3px 8px;border-radius:4px;background:var(--surface2);color:var(--muted);border:1px solid var(--border);">🔲 Recovery成功率の定量指標</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Ph5 — L2 -->
+        <div class="phase-item" onclick="togglePhase(this)" style="border-left:3px solid var(--amber);">
+          <div class="phase-summary">
+            <span class="phase-dot" style="background:var(--border2)"></span>
+            <div class="phase-name">Ph5 — Manipulation Agent</div>
+            <div class="phase-tags" style="display:flex;gap:4px;margin-left:8px;">
+              <span style="font-size:10px;font-weight:700;background:var(--amber-l);color:var(--amber);border:1px solid rgba(217,119,6,.2);padding:1px 6px;border-radius:4px;">L2</span>
+                          <span style="font-size:10px;background:var(--green-l);color:var(--green);border:1px solid rgba(5,150,105,.2);padding:1px 6px;border-radius:4px;">進行中</span>
+            </div>
+            <div class="phase-pct">0%</div>
+            <div class="phase-bar-wrap" style="flex:1;max-width:80px;height:4px;background:var(--surface2);border-radius:2px;margin:0 10px;">
+              <div style="width:0%;height:100%;background:var(--amber);border-radius:2px;"></div>
+            </div>
+            <span class="phase-chevron">▾</span>
+          </div>
+          <div class="phase-detail">
+            <div class="phase-detail-inner">
+              <div style="font-size:12px;color:var(--muted);margin-bottom:10px;">目標: Arm による Pick&amp;Place を、まず Isaac Sim 上で実現し、その後実機アームに接続する。</div>
+              <div class="phase-tasks">
+                <span style="font-size:11px;padding:3px 8px;border-radius:4px;background:var(--surface2);color:var(--muted);border:1px solid var(--border);">🔲 Isaac Sim Only 先行実装</span>
+                <span style="font-size:11px;padding:3px 8px;border-radius:4px;background:var(--surface2);color:var(--muted);border:1px solid var(--border);">🔲 実機 SOARM101 接続</span>
+                <span style="font-size:11px;padding:3px 8px;border-radius:4px;background:var(--surface2);color:var(--muted);border:1px solid var(--border);">🔲 Pick&amp;Place Skill化</span>
+                <span style="font-size:11px;padding:3px 8px;border-radius:4px;background:var(--surface2);color:var(--muted);border:1px solid var(--border);">🔲 Grasp検証</span>
+                <span style="font-size:11px;padding:3px 8px;border-radius:4px;background:var(--surface2);color:var(--muted);border:1px solid var(--border);">🔲 Sim2Real</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Ph6 — L3 -->
+        <div class="phase-item" onclick="togglePhase(this)" style="border-left:3px solid var(--purple);">
+          <div class="phase-summary">
+            <span class="phase-dot" style="background:var(--border2)"></span>
+            <div class="phase-name">Ph6 — Memory + World Model</div>
+            <div class="phase-tags" style="display:flex;gap:4px;margin-left:8px;">
+              <span style="font-size:10px;font-weight:700;background:var(--purple-l);color:var(--purple);border:1px solid rgba(124,58,237,.2);padding:1px 6px;border-radius:4px;">L3</span>
+            </div>
+            <div class="phase-pct">0%</div>
+            <div class="phase-bar-wrap" style="flex:1;max-width:80px;height:4px;background:var(--surface2);border-radius:2px;margin:0 10px;">
+              <div style="width:0%;height:100%;background:var(--purple);border-radius:2px;"></div>
+            </div>
+            <span class="phase-chevron">▾</span>
+          </div>
+          <div class="phase-detail">
+            <div class="phase-detail-inner">
+              <div style="font-size:12px;color:var(--muted);margin-bottom:10px;">目標: 過去タスクと環境状態を記憶し、複数日・複数タスクにまたがる長期運用を可能にする。</div>
+              <div class="phase-tasks">
+                <span style="font-size:11px;padding:3px 8px;border-radius:4px;background:var(--surface2);color:var(--muted);border:1px solid var(--border);">🔲 Episodic Memory</span>
+                <span style="font-size:11px;padding:3px 8px;border-radius:4px;background:var(--surface2);color:var(--muted);border:1px solid var(--border);">🔲 World State 永続化</span>
+                <span style="font-size:11px;padding:3px 8px;border-radius:4px;background:var(--surface2);color:var(--muted);border:1px solid var(--border);">🔲 Vector DB(RAG)</span>
+                <span style="font-size:11px;padding:3px 8px;border-radius:4px;background:var(--surface2);color:var(--muted);border:1px solid var(--border);">🔲 長期知識例の蓄積</span>
+                <span style="font-size:11px;padding:3px 8px;border-radius:4px;background:var(--surface2);color:var(--muted);border:1px solid var(--border);">🔲 長期運用テスト</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Ph7 — L3 -->
+        <div class="phase-item" onclick="togglePhase(this)" style="border-left:3px solid var(--purple);">
+          <div class="phase-summary">
+            <span class="phase-dot" style="background:var(--border2)"></span>
+            <div class="phase-name">Ph7 — Digital Twin（横断的）</div>
+            <div class="phase-tags" style="display:flex;gap:4px;margin-left:8px;">
+              <span style="font-size:10px;font-weight:700;background:var(--purple-l);color:var(--purple);border:1px solid rgba(124,58,237,.2);padding:1px 6px;border-radius:4px;">L3</span>
+            </div>
+            <div class="phase-pct">0%</div>
+            <div class="phase-bar-wrap" style="flex:1;max-width:80px;height:4px;background:var(--surface2);border-radius:2px;margin:0 10px;">
+              <div style="width:0%;height:100%;background:var(--purple);border-radius:2px;"></div>
+            </div>
+            <span class="phase-chevron">▾</span>
+          </div>
+          <div class="phase-detail">
+            <div class="phase-detail-inner">
+              <div style="font-size:12px;color:var(--muted);margin-bottom:10px;">目標: 単独立項せず、Real Robot ⇄ Isaac Sim ⇄ Mission State ⇄ Environment State の同期を Ph2–Ph6 each で実装・検証する横断的取り組みと位置づける。</div>
+              <div class="phase-tasks">
+                <span style="font-size:11px;padding:3px 8px;border-radius:4px;background:var(--surface2);color:var(--muted);border:1px solid var(--border);">🔲 Real⇄Sim 状態同期</span>
+                <span style="font-size:11px;padding:3px 8px;border-radius:4px;background:var(--surface2);color:var(--muted);border:1px solid var(--border);">🔲 各PhaseでSim+実機 両方の受け入れ確認</span>
+                <span style="font-size:11px;padding:3px 8px;border-radius:4px;background:var(--surface2);color:var(--muted);border:1px solid var(--border);">🔲 Mission State 共有</span>
+                <span style="font-size:11px;padding:3px 8px;border-radius:4px;background:var(--surface2);color:var(--muted);border:1px solid var(--border);">🔲 Environment State 共有</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Ph8 — L3, DDL -->
+        <div class="phase-item" onclick="togglePhase(this)" style="border-left:3px solid var(--purple);">
+          <div class="phase-summary">
+            <span class="phase-dot" style="background:var(--border2)"></span>
+            <div class="phase-name">Ph8 — デモ完成 ⭐ DDL Dec 2026</div>
+            <div class="phase-tags" style="display:flex;gap:4px;margin-left:8px;">
+              <span style="font-size:10px;font-weight:700;background:var(--purple-l);color:var(--purple);border:1px solid rgba(124,58,237,.2);padding:1px 6px;border-radius:4px;">L3</span>
+              <span style="font-size:10px;font-weight:700;background:#fef2f2;color:#dc2626;border:1px solid rgba(220,38,38,.2);padding:1px 6px;border-radius:4px;">⭐ DDL</span>
+            </div>
+            <div class="phase-pct">0%</div>
+            <div class="phase-bar-wrap" style="flex:1;max-width:80px;height:4px;background:var(--surface2);border-radius:2px;margin:0 10px;">
+              <div style="width:0%;height:100%;background:var(--purple);border-radius:2px;"></div>
+            </div>
+            <span class="phase-chevron">▾</span>
+          </div>
+          <div class="phase-detail">
+            <div class="phase-detail-inner">
+              <div style="font-size:12px;color:var(--muted);margin-bottom:10px;">目標: Level 1–3 全シナリオ実証完了。2026年12月デモ締め切り。</div>
+              <div class="phase-tasks">
+                <span style="font-size:11px;padding:3px 8px;border-radius:4px;background:var(--surface2);color:var(--muted);border:1px solid var(--border);">🔲 L1 シナリオ実証</span>
+                <span style="font-size:11px;padding:3px 8px;border-radius:4px;background:var(--surface2);color:var(--muted);border:1px solid var(--border);">🔲 L2 シナリオ実証</span>
+                <span style="font-size:11px;padding:3px 8px;border-radius:4px;background:var(--surface2);color:var(--muted);border:1px solid var(--border);">🔲 L3 シナリオ実証</span>
+                <span style="font-size:11px;padding:3px 8px;border-radius:4px;background:var(--surface2);color:var(--muted);border:1px solid var(--border);">🔲 デモ動画撮影</span>
+                <span style="font-size:11px;padding:3px 8px;border-radius:4px;background:var(--surface2);color:var(--muted);border:1px solid var(--border);">🔲 最終発表準備</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Ph9 — 論文 -->
+        <div class="phase-item" onclick="togglePhase(this)">
+          <div class="phase-summary">
+            <span class="phase-dot" style="background:var(--border2)"></span>
+            <div class="phase-name">Ph9 — 論文・発表</div>
+            <div class="phase-tags" style="display:flex;gap:4px;margin-left:8px;">
+              <span style="font-size:10px;font-weight:700;background:var(--green-l);color:var(--green);border:1px solid rgba(5,150,105,.2);padding:1px 6px;border-radius:4px;">📄 論文</span>
+              <span style="font-size:10px;color:var(--muted);padding:1px 6px;">2027年</span>
+            </div>
+            <div class="phase-pct">0%</div>
+            <div class="phase-bar-wrap" style="flex:1;max-width:80px;height:4px;background:var(--surface2);border-radius:2px;margin:0 10px;">
+              <div style="width:0%;height:100%;background:var(--green);border-radius:2px;"></div>
+            </div>
+            <span class="phase-chevron">▾</span>
+          </div>
+          <div class="phase-detail">
+            <div class="phase-detail-inner">
+              <div style="font-size:12px;color:var(--muted);margin-bottom:10px;">目標: Harness システム全体の論文化・国際会議発表 (2027年)。</div>
+              <div class="phase-tasks">
+                <span style="font-size:11px;padding:3px 8px;border-radius:4px;background:var(--surface2);color:var(--muted);border:1px solid var(--border);">🔲 論文執筆</span>
+                <span style="font-size:11px;padding:3px 8px;border-radius:4px;background:var(--surface2);color:var(--muted);border:1px solid var(--border);">🔲 実験データ整理</span>
+                <span style="font-size:11px;padding:3px 8px;border-radius:4px;background:var(--surface2);color:var(--muted);border:1px solid var(--border);">🔲 国際会議投稿</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+</section>
 
 <main>
 
@@ -1488,6 +2036,16 @@ document.addEventListener('keydown', e => {
 })();
 
 updateStats();
+</script>
+
+<script>
+/* Annual Schedule (moved from plan-fy26.html) */
+function togglePhase(el) {
+  const open = el.classList.contains('open');
+  document.querySelectorAll('.phase-item.open').forEach(p => p.classList.remove('open'));
+  if (!open) el.classList.add('open');
+}
+(function(){const o=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)e.target.classList.add('visible')}),{threshold:.12});document.querySelectorAll('#schedule .reveal').forEach(el=>o.observe(el));})();
 </script>
 </body>
 </html>

@@ -1,0 +1,72 @@
+{
+  "collection": "Symposium1125",
+  "note": "Read-only sources copied for local / file:// use. Presentation values and semantic coordinates are illustrative; case animations do not call a model or execute a robot.",
+  "files": [
+    {
+      "source": "/Users/ruan-x/Library/CloudStorage/OneDrive-筑波大学/sharePXT/FY26/event/ロボ研/Symposium1125/simulators/Deterministic → Embedding → LLM/01-deterministic-parser/index.html",
+      "sha256": "ea76ab2395d34c988926b807c1805cc29fc4a16ec267e24b2ed93704c014e6e4",
+      "local": "deterministic.html",
+      "adaptation": "Offline fonts, responsive layout; explicit English fixed rules and examples"
+    },
+    {
+      "source": "/Users/ruan-x/Library/CloudStorage/OneDrive-筑波大学/sharePXT/FY26/event/ロボ研/Symposium1125/simulators/Deterministic → Embedding → LLM/02-embedding-matcher/index.html",
+      "sha256": "a5ed0bbf2669497d1da77a5eaedeae2afe57757bd515885fb0b2d432727eee83",
+      "local": "embedding.html",
+      "adaptation": "Offline fonts, responsive layout; original illustrative scores retained"
+    },
+    {
+      "source": "/Users/ruan-x/Library/CloudStorage/OneDrive-筑波大学/sharePXT/FY26/event/ロボ研/Symposium1125/html-presentation/presentation.js",
+      "sha256": "9db1eeb0e334a0f3e819f59c1bf4c6e03b405164110063e08bee043782d0173c",
+      "local": "presentation-extract.js",
+      "adaptation": "Extract opacity, escaping, cosine, buildParser, flowState, parserPaint, decisionPaint without altering their animation logic"
+    },
+    {
+      "source": "/Users/ruan-x/Library/CloudStorage/OneDrive-筑波大学/sharePXT/FY26/event/ロボ研/Symposium1125/html-presentation/style.css",
+      "sha256": "d50cfc2ff7e487109643937bd827e94ec4a5e16c2c3fa7c5d0b34cc5a25d3962",
+      "local": "presentation-extract.css",
+      "adaptation": "Concatenated original presentation styles; adapter overrides fixed slide positioning"
+    },
+    {
+      "source": "/Users/ruan-x/Library/CloudStorage/OneDrive-筑波大学/sharePXT/FY26/event/ロボ研/Symposium1125/html-presentation/revision.css",
+      "sha256": "2dca2650549a2d14110e08f149591346664c6ecc92f675090649772729873507",
+      "local": "presentation-extract.css",
+      "adaptation": "Concatenated original presentation styles; adapter overrides fixed slide positioning"
+    },
+    {
+      "source": "/Users/ruan-x/Library/CloudStorage/OneDrive-筑波大学/sharePXT/FY26/event/ロボ研/Symposium1125/html-presentation/reference.css",
+      "sha256": "fa00c4ff01e96a21d3985b0ebdacee615db003fb509e4d913a5dcb75fcd8570c",
+      "local": "presentation-extract.css",
+      "adaptation": "Concatenated original presentation styles; adapter overrides fixed slide positioning"
+    },
+    {
+      "source": "/Users/ruan-x/Library/CloudStorage/OneDrive-筑波大学/sharePXT/FY26/event/ロボ研/Symposium1125/html-presentation/final.css",
+      "sha256": "c3d4c0e8e9e007af299777be6dabb8d0de57bdc5f733a01aa9f307f07db76780",
+      "local": "presentation-extract.css",
+      "adaptation": "Concatenated original presentation styles; adapter overrides fixed slide positioning"
+    },
+    {
+      "source": "/Users/ruan-x/Library/CloudStorage/OneDrive-筑波大学/sharePXT/FY26/event/ロボ研/Symposium1125/html-presentation/feedback.css",
+      "sha256": "ddb10763aba3775505a11137e1c4d2d048b7bfeb3c520ef2744fa65bb453a9ef",
+      "local": "presentation-extract.css",
+      "adaptation": "Concatenated original presentation styles; adapter overrides fixed slide positioning"
+    },
+    {
+      "source": "/Users/ruan-x/Library/CloudStorage/OneDrive-筑波大学/sharePXT/FY26/event/ロボ研/Symposium1125/html-presentation/story.css",
+      "sha256": "0b4dd7ff02c6b313c94f721596616965fac6321b274f2981d0761c2d820e1dcd",
+      "local": "presentation-extract.css",
+      "adaptation": "Concatenated original presentation styles; adapter overrides fixed slide positioning"
+    },
+    {
+      "source": "/Users/ruan-x/Library/CloudStorage/OneDrive-筑波大学/sharePXT/FY26/event/ロボ研/Symposium1125/html-presentation/evidence/simulator-data.js",
+      "sha256": "c5603db596dce0a7a443979c917e9d65667cd4616733ea4c39248abafc464297",
+      "local": "simulator-cases.js",
+      "adaptation": "Only SIM_STAGES and SIM_CASES, preserving supplied cases"
+    },
+    {
+      "source": "/Users/ruan-x/Library/CloudStorage/OneDrive-筑波大学/sharePXT/FY26/event/ロボ研/Symposium1125/html-presentation/index.html",
+      "sha256": "38707a4e373704b01bc6238e9458c264e69f2db54de713a300c48ab2ce8b2e13",
+      "local": "presentation.html",
+      "adaptation": "Reuse shared-router and shared-decision markup, wrap in an accessible embedded document"
+    }
+  ]
+}
