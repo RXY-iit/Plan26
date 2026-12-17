@@ -101,7 +101,22 @@ const system2Architecture = (() => {
    <h5>状態の意味</h5><div class="xpills">${pill('DELEGATED — 引き渡した。完了ではない', C.orange)}${pill('DONE — 検証済み', C.mint)}${pill('INCOMPLETE — 未達または未検証', C.gold)}${pill('CANCELLED — Human Stop', C.red)}</div>
    <h5>通知</h5>${table(['種類','表示','用途'], [['Ask','回答まで表示','意図の確認・許可・選点'],['Info / Warning','5 秒で閉じる','進捗・新しい発見'],['Error','確認まで表示','人の対応が必要な異常']])}`,
   tools:() => `<div class="tgrid">${TOOLS.map(([n, g, s, d]) => `<div class="tcard" style="--c:${G[g]}"${tip(`<b>${n}</b><p>${esc(d)}</p>`)}><b>${n}</b><span>${s}</span></div>`).join('')}</div>
-   <h5>呼び出しと返却の例</h5><div class="callpair"><div><small>モデルの応答（Tool Call）</small><code>observe_environment(view="front_three")</code><code>robot_status(detail="navigation")</code><em>独立した読み取り → 並列に実行</em></div><i>→</i><div><small>次の API 要求に入る結果</small><code>画像 3 枚 + 領域 Depth + costmap · evidence_id</code><code>地図 · 登録地点 · 現在位置</code><em>結果は前の要求には戻らない</em></div></div>`,
+   <h5>呼び出しと返却の例</h5><div class="callpair"><div><small>モデルの応答（Tool Call）</small><code>observe_environment(view="front_three")</code><code>robot_status(detail="navigation")</code><em>独立した読み取り → 並列に実行</em></div><i>→</i><div><small>次の API 要求に入る結果</small><code>画像 3 枚 + 領域 Depth + costmap · evidence_id</code><code>地図 · 登録地点 · 現在位置</code><em>結果は前の要求には戻らない</em></div></div>
+   <h5>動作と対話の入口 ── robot_action と ask_human</h5>
+   <div class="tdeep">
+    <section style="--c:${G.robot}"><div class="th"><b>robot_action</b><span>制御の取得 · 委託 · 移動 · 姿勢</span></div>
+     <div class="tfn">${['take_control','delegate（1〜12 ステップ）','resume','登録地点 / 臨時 waypoint','相対移動 ≤1 m','旋回 ≤90°','Arm / カメラの観察姿勢'].map(x => `<em>${x}</em>`).join('')}</div>
+     <div class="tuse"><small>使用例 · Demo 3「青いケースのところへ」</small>
+      <code>robot_action(steps=[<br>&nbsp; waypoint(x=1.30, y=-0.85, from_map="new"),<br>&nbsp; approach(target="case_A", then="observe:near")])</code>
+      <code class="ret">→ 2 / 2 DONE · 移動 1.9 m · near 画像 2 枚 + Depth · evidence_id=e42</code></div>
+     <ul class="trule"><li>1 応答に 1 回。順次動作は最大 3 つ、途中の失敗・一時停止・異常で即停止</li><li>臨時 waypoint は新しい map 位置から ≤3 m。各ステップで権限と予算を確認</li><li>動作の結果に事後の観測を含められる → Status の繰り返し照会を減らす</li></ul></section>
+    <section style="--c:${G.human}"><div class="th"><b>ask_human</b><span>質問 · 選択肢 · 画像 / 地図上の選点</span></div>
+     <div class="tfn">${['質問・文章','選択肢 + 推薦','固定画像 + 重要データ','画像上の選点','地図上の選点'].map(x => `<em>${x}</em>`).join('')}</div>
+     <div class="tuse"><small>使用例 · 候補をまとめて一度に尋ねる</small>
+      <code>ask_human(question="どちらの青いケースですか？",<br>&nbsp; image=front_left@t=12.4s, options=["A（推薦）","B"],<br>&nbsp; pick_point=true)</code>
+      <code class="ret">→ Human：A を選択 · 選点 (412, 288) → 候補 waypoint（時効 60 秒）</code></div>
+     <ul class="trule"><li>回答は表示し続け、そのまま運動を発しない。沈黙は許可ではない</li><li>選点は固定した視点で、時効と地図上の位置を独立に確認。占有・未知の点は拒否</li><li>得られた waypoint は候補であり、経路全体が空いている証明ではない</li></ul></section>
+   </div>`,
   context:() => `<div class="req"><div class="rl" style="--c:${C.blue}"><small>instructions</small><b>SOUL → AGENTS → BODY → ENVIRONMENT → Skill 名称・簡介</b><em>workspace/*.md · 毎回同じ（Prompt Cache）</em></div>
    <div class="rl" style="--c:${C.sky}"><small>tools（独立した欄）</small><b>10 のツールの名称・説明・引数 schema</b><em>tools.py · 実装は送らない</em></div>
    <div class="rl" style="--c:${C.purple}"><small>入力 ① 最初のタスク</small><b>trigger → assessment → intervention → original_task → continuity → memory の使い方</b><em>Trigger ごとに作り直す · 連続記憶を含む</em></div>
@@ -126,7 +141,16 @@ const system2Architecture = (() => {
    <div style="--c:${C.gold}"><i>L2</i><b>SKILL.md 本文</b><span>knowledge(load_skill) の結果として入る。読み込んだことが記録される</span><code># Smart-RoBoskill<br>## 移動の前に…<br>## 観察姿勢…</code></div>
    <div style="--c:${C.orange}"><i>L3</i><b>references/</b><span>knowledge(read) でファイル単位に読む</span><code>navigation.md · movement.md<br>arm.md · perception.md<br>experience.md · examples.md</code></div></div>
    <div class="xpills">${pill('基本的な知覚には Skill 不要', C.mint)}${pill('身体を動かす前に load_skill', C.orange)}${pill('読んでも動作の権限は得ない', C.red)}${pill('Skill は自動で書き換えない', C.purple)}</div>
-   <p class="xnote">一度読んだ知識は、その Attempt の履歴に残り続ける。新しい Attempt では自動では再送しない。</p>`,
+   <p class="xnote">一度読んだ知識は、その Attempt の履歴に残り続ける。新しい Attempt では自動では再送しない。</p>
+   <h5>身体の理解を「スマート → より賢い → 拡張可能」の 3 段階で定義する</h5>
+   <div class="sk3"><div style="--c:${C.mint}"><i>01 · Smart Robot Skill</i><b>いまの身体を理解する</b><span>モデルが能力の境界を理解する助けを目指し、あらゆる状況への解決策は目指さない。</span>
+     <ul><li>あるスキルが、現在の条件下で適用できるか</li><li>典型的な失敗を予測し、未知の状況を識別できるか</li><li>有効な追加の観測や調整を選べるか</li><li>新しい証拠が出た後、他の能力を壊さずに古い知識を修正できるか</li></ul></div>
+    <div style="--c:${C.gold}"><i>02 · Smarter Robot Skill</i><b>履歴から使い方を最適化する</b><span>真の汎用知能とは、スキルを身につけることだけでなく、スキルを学ぶ方法そのものを身につけること。</span>
+     <div class="lab2"><div><small>従来のラベル付け</small><span>ロボットがコップを掴む</span><span>把持失敗</span><span>アーム移動</span><span>タスク成功</span></div><i>⇒</i><div class="cz"><small>因果関係のラベル付け</small><span>なぜこの位置？</span><span>位置ずれ？滑る面？</span><span>なぜ方向転換？</span><span>何が成功に寄与？</span></div></div>
+     <span class="sm">身体の理解には、実機での実行による較正が必要。</span></div>
+    <div style="--c:${C.purple}"><i>03 · Extendable Robot Skill</i><b>必要に応じて能力を補う</b><span>既存の Robot Skill だけでは届かないとき、新しい能力を追加し、同じ形式で接続する。</span>
+     <div class="need"><small>必要な情報 ── 解決可能な問題とは何か</small><span>失敗は計画層・知覚層・制御層のどこで起きているか？</span><span>底層のスキルは、条件下で本当に動作を完了できるか？</span><span>経験で使う情報を、ロボットが実際に取得できるか？</span></div></div></div>
+   <p class="xnote"><b>「方策を定義しない」とは</b>：Hint・ルール・経験はいずれも Agent の意思決定を変えうる。テストタスクの完全な行動列をあらかじめ固定で書くのではなく、汎用的な身体知識・適用条件・確認方法を提供し、Agent が具体的なタスクの中で意思決定を生成できるようにする。Move-BASE の recovery モードや Nav パッケージにも、似た考え方の定義がある。</p>`,
   maps:() => `<div class="mapex"><small>maps/&lt;map-id&gt;.md（例）</small><code>倉庫エリア。区域 01〜06、登録された長い区域が 7 つ。<br>棚は東西方向に並ぶ。通路 03 は狭い…</code></div>
    <div class="rules2"><div><b>区域の目録 ≠ 7 つの棚</b><span>1 か所から全体が見えるとは限らない。カバー範囲の方法は観測から決める</span></div><div><b>背景 ≠ 観測</b><span>巡回が済んだ証拠にも、実時間の障害物情報にもならない</span></div><div><b>body-details.md</b><span>身体と S0 / S1 の詳細。knowledge(read) で明示的に読む</span></div></div>`,
   control:() => `${table(['状況','仕組み'], [['Classic が新しい指示を解析できない','ready・enabled・活動中の Attempt なし → unparsed_request で直接分析'],['Human の手動 Trigger','今回の分析を明示的に許可。すぐに動作の制御を取るわけではない'],['標準のナビゲーションの失敗・復旧・低進展','先に System 2 を起動するか確認。下位の保護と PB は独立して動く'],['委託した作業の失敗','同じ Run / Execution で直接再分析。完了した結果は保持'],['作業完了かつ analyze_after=true','delegated_checkpoint で起き、証拠の解釈・残りの手配・検収'],['低進展・定期の再確認','30 秒で 15 cm 未満は分析の手がかりで、失敗の結論ではない'],['Human Stop','終了が最優先。自動再開しない']], 'trig')}
@@ -334,8 +358,9 @@ const system2Architecture = (() => {
   return `<button class="mod g-${m.g}${h < 60 ? ' small' : ''}" data-mod="${m.id}" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;--c:${c}"><span class="mn">${m.name}</span><span class="ms">${m.short}</span><span class="mu">${esc(m.sub)}</span>${inner}</button>`;
  };
  function stageHTML() {
-  const paths = E.map((e, i) => `<path id="ae${i}" d="${e[4]}" style="--k:${KIND[e[3]][1]}" marker-end="url(#ah-${e[3]})"/>`).join('');
-  const labels = E.map((e, i) => e[7] === 'rot' ? `<text class="el" data-e="${i}" transform="translate(${e[5]},${e[6]}) rotate(-90)" text-anchor="middle">${e[2]}</text>` : `<text class="el" data-e="${i}" x="${e[5]}" y="${e[6]}" text-anchor="${e[7]}">${e[2]}</text>`).join('');
+  const ext = e => EXT.has(e[0]) || EXT.has(e[1]) ? ' class="ext"' : '';
+  const paths = E.map((e, i) => `<path id="ae${i}"${ext(e)} d="${e[4]}" style="--k:${KIND[e[3]][1]}" marker-end="url(#ah-${e[3]})"/>`).join('');
+  const labels = E.map((e, i) => e[7] === 'rot' ? `<text class="el${ext(e) ? ' ext' : ''}" data-e="${i}" transform="translate(${e[5]},${e[6]}) rotate(-90)" text-anchor="middle">${e[2]}</text>` : `<text class="el${ext(e) ? ' ext' : ''}" data-e="${i}" x="${e[5]}" y="${e[6]}" text-anchor="${e[7]}">${e[2]}</text>`).join('');
   const markers = Object.entries(KIND).map(([k, [, c]]) => `<marker id="ah-${k}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9z" fill="${c}"/></marker>`).join('');
   return `<div class="stage" id="archStage">
    <div class="frame"><span>ROBOT AGENT HARNESS</span></div>
@@ -349,7 +374,7 @@ const system2Architecture = (() => {
   const conns = E.filter(e => e[0] === id || e[1] === id).map(e => { const out = e[0] === id, o = byId[out ? e[1] : e[0]]; return `<button data-mod="${o.id}" style="--k:${KIND[e[3]][1]}"><i>${out ? '→' : '←'}</i><b>${o.short}</b><span>${e[2]}</span></button>`; }).join('');
   return `<div class="ad-top"><div class="ad-nav"><button data-mod-step="-1" aria-label="前のモジュール">←</button><span>${idx + 1} / ${M.length}</span><button data-mod-step="1" aria-label="次のモジュール">→</button></div><button class="ad-x" data-mod-close aria-label="閉じる">×</button></div>
    <div class="ad-head" style="--c:${c}"><small>${{llm:'LLM',human:'HUMAN',work:'HARNESS · WORKSPACE',run:'HARNESS · RUNTIME',tools:'HARNESS · RUNTIME',ctrl:'HARNESS · RUNTIME',robot:'ROBOT'}[m.g]}</small><h3>${m.name}</h3><p>${esc(m.sub)}</p></div>
-   <div class="www" style="--c:${c}"><section><span><i>1</i>WHAT · 何か</span><p>${m.what}</p></section><section><span><i>2</i>WHY · なぜ必要か</span><p>${m.why}</p></section><section class="how"><span><i>3</i>HOW · どう動くか</span><ul>${m.how.map(h => `<li>${h}</li>`).join('')}</ul></section></div>
+   <div class="www two" style="--c:${c}"><section><span><i>1</i>WHAT · 何か</span><p>${m.what}</p></section><section><span><i>2</i>WHY · なぜ必要か</span><p>${m.why}</p></section></div>
    <div class="ad-ex"><h5>具体例</h5>${EX[id]()}</div>
    ${conns ? `<div class="ad-conn"><h5>接続</h5><div>${conns}</div></div>` : ''}`;
  }
@@ -393,27 +418,69 @@ const system2Architecture = (() => {
    ${s.out ? `<div class="say"><small>LLM の判断</small><p>${s.out}</p>${s.calls ? `<div class="calls">${s.calls.map(([n, a]) => `<span><b>${n}</b>${a}</span>`).join('')}</div>` : ''}</div>` : ''}`;
  }
 
+ /* ---------- Design Philosophy (HOW) ---------- */
+ const DP = DESIGN_PHILOSOPHY, OV = DP.overall, OVM = Object.fromEntries(OV.map(o => [o.id, o]));
+ const GROUP_NAME = {llm:'LLM', human:'HUMAN', work:'HARNESS · WORKSPACE', run:'HARNESS · RUNTIME', tools:'HARNESS · RUNTIME', ctrl:'HARNESS · RUNTIME', robot:'ROBOT'};
+ const ovBlock = o => `<button class="ov slim" data-ov="${o.id}" style="--c:${o.c}"><i>${o.n}</i><b>${o.t}</b><small>${o.jp}</small></button>`;
+ const EXT = new Set(['llm','human','robotsw','hardware']); // outside the Harness: hidden in the Design Philosophy diagram
+ function howIntro() {
+  return `<div class="how-intro"><small>02 · DESIGN PHILOSOPHY · HOW</small><h3>どう設計したか ── 各モジュールの設計思想</h3>
+   <p>構成図のブロックを選ぶと、そのモジュールの設計思想を表示する。下の Overall Design Philosophy は、一つのモジュールに収まらない、Harness 全体の設計観点。</p>
+   <div class="dp2 legend2"><section><span><i>1</i>POSITIONING · 位置づけと期待</span><p>なぜこのモジュールが必要か。何を解決してほしいか。</p></section><section><span><i>2</i>DESIGN &amp; TECHNOLOGY · 設計と技術</span><p>どの設計思想に基づき、どの仕組みと技術で実現するか。</p></section></div>
+   <blockquote class="dkey" style="--c:${C.mint}">General-purpose LLM に推論能力が足りないのではない。足りないのは、この一台のロボットへの理解である。</blockquote>
+   <p class="xnote">初期の草稿。内容は順次追加・修正する。</p></div>`;
+ }
+ function howHTML(id) {
+  const m = byId[id], P = DP.modules[id] || {pos:'（準備中）', tech:[]}, c = G[m.g], idx = M.indexOf(m);
+  const ovs = (P.ov || []).map(k => OVM[k]).filter(Boolean).map(o => `<button data-ov="${o.id}" style="--c:${o.c}"><i>${o.n}</i>${o.t}</button>`).join('');
+  return `<div class="ad-top"><div class="ad-nav"><button data-mod-step="-1" aria-label="前のモジュール">←</button><span>${idx + 1} / ${M.length}</span><button data-mod-step="1" aria-label="次のモジュール">→</button></div><button class="ad-x" data-mod-close aria-label="閉じる">×</button></div>
+   <div class="ad-head" style="--c:${c}"><small>DESIGN PHILOSOPHY · ${GROUP_NAME[m.g]}</small><h3>${m.name}</h3><p>${esc(m.sub)}</p></div>
+   ${P.key ? `<blockquote class="dkey" style="--c:${c}">${P.key}</blockquote>` : ''}
+   <div class="dp2" style="--c:${c}"><section><span><i>1</i>POSITIONING · 位置づけと期待</span><p>${P.pos}</p></section><section><span><i>2</i>DESIGN &amp; TECHNOLOGY · 設計と技術</span><ul>${P.tech.map(t => `<li>${t}</li>`).join('')}</ul></section></div>
+   ${P.terms ? `<div class="dterms" style="--c:${c}"><h5>キーワードと実例</h5><ul>${P.terms.map((t, j) => `<li><b>${t.k}</b><span>${t.d}</span>${t.ex ? `<button data-term="${id}:${j}">例を見る ▸</button>` : '<em>考え方</em>'}</li>`).join('')}</ul></div>` : ''}
+   ${P.hyp ? `<div class="dhyp"><small>検証すべき仮説</small>${P.hyp.map(h => `<span>${h}</span>`).join('')}</div>` : ''}
+   ${P.ex ? `<div class="dex"><h5>${P.exTitle || '具体例'}</h5>${typeof P.ex === 'function' ? P.ex() : P.ex}</div>` : ''}
+   ${P.note ? `<p class="xnote">${P.note}</p>` : ''}
+   ${ovs ? `<div class="dlink"><small>関連する全体の設計観点</small>${ovs}</div>` : ''}
+   <button class="dto" data-to-what="${id}">WHAT · このモジュールの構成と動作を見る →</button>`;
+ }
+ function ovHTML(id) {
+  const o = OVM[id], k = OV.indexOf(o);
+  const parts = [['PROBLEM / EXAMPLE', '問題・事例', o.problem], ['WHY IT MATTERS', 'なぜ重要か', o.why], ['CORE DESIGN PHILOSOPHY', '核となる設計思想', o.core], ['DESIGN & IMPLEMENTATION', '設計と実装', o.impl]];
+  return `<div class="ad-top"><div class="ad-nav"><button data-ov-step="-1" aria-label="前の観点">←</button><span>${k + 1} / ${OV.length}</span><button data-ov-step="1" aria-label="次の観点">→</button></div><button class="ad-x" data-mod-close aria-label="閉じる">×</button></div>
+   <div class="ad-head" style="--c:${o.c}"><small>OVERALL DESIGN PHILOSOPHY · ${o.n}</small><h3>${o.t}</h3><p>${o.jp} ── ${o.sum}</p></div>
+   <div class="dp4" style="--c:${o.c}">${parts.map(([en, jp, html], j) => `<section class="rise"><span><i>${j + 1}</i>${en} · ${jp}</span><div>${html || '<p class="xnote">（準備中）</p>'}</div></section>`).join('')}</div>
+   <div class="dlink"><small>関連するモジュール</small>${o.mods.map(mid => `<button data-mod="${mid}" style="--c:${G[byId[mid].g]}">${byId[mid].short}</button>`).join('')}</div>`;
+ }
+
  function mount(root, choose) {
-  root.innerHTML = `<div class="cx cx-arch"><div class="cx-top"><div class="cx-kicker"><b>02</b> SYSTEM ARCHITECTURE</div><nav class="cx-tags" role="tablist" aria-label="System Architecture">${['System Configuration','Execution Example'].map((n, k) => `<button class="cx-tag" role="tab" data-key="ar${k}" data-cx-arch="${k}"><i>0${k + 1}</i><span><b>${n}</b><small>${['Harness を中心とした構成','巡回タスクでの実行の流れ'][k]}</small></span></button>`).join('')}</nav></div><div class="cx-body"></div></div>`;
+  root.innerHTML = `<div class="cx cx-arch"><div class="cx-top"><div class="cx-kicker"><b>02</b> SYSTEM ARCHITECTURE</div><nav class="cx-tags" role="tablist" aria-label="System Architecture">${[['System Config','WHAT','構成と各モジュールの職責'],['Design Philosophy','HOW','設計思想 · 設計の考え方'],['Execution Example','EXAMPLE','巡回タスクでの実行の流れ']].map(([n, r, d], k) => `<button class="cx-tag" role="tab" data-key="ar${k}" data-cx-arch="${k}"><i>0${k + 1}</i><span><b>${n}</b><small><em class="role">${r}</em>${d}</small></span></button>`).join('')}</nav></div><div class="cx-body"></div></div>`;
   const cx = root.firstChild, body = cx.querySelector('.cx-body');
-  let view = -1, sel = null, exStep = 0, exPlay = !S2UI.reduced.matches, exT = 0, lastT = performance.now();
+  let view = -1, sel = null, ov = null, exStep = 0, exPlay = !S2UI.reduced.matches, exT = 0, lastT = performance.now();
 
   /* --- configuration --- */
+  const how = () => view === 1;
   function renderConfig() {
-   body.innerHTML = `<div class="cfg"><div class="cfg-stage">${stageHTML()}</div><aside class="cfg-detail paper" aria-live="polite"></aside>
-    <div class="cfg-foot"><span class="hint">ブロックを選ぶと詳細 · Esc で全体へ · ← → で順に移動</span><span class="legend">${Object.values(KIND).map(([n, c]) => `<span style="--k:${c}"><i></i>${n}</span>`).join('')}</span></div></div>`;
+   const legend = `<span class="legend">${Object.values(KIND).map(([n, c]) => `<span style="--k:${c}"><i></i>${n}</span>`).join('')}</span>`;
+   body.innerHTML = how()
+    ? `<div class="cfg how"><div class="cfg-stage">${stageHTML()}</div><aside class="cfg-detail how-detail paper" aria-live="polite"></aside>
+      <div class="cfg-foot"><section class="overall"><h5>OVERALL DESIGN PHILOSOPHY</h5><div class="ovs">${OV.map(ovBlock).join('')}<span class="ov-add">＋ 今後追加</span></div></section><span class="hint">ブロック・設計観点を選ぶと設計思想 · Esc で全体へ · ← → で順に移動</span></div></div>`
+    : `<div class="cfg"><div class="cfg-stage">${stageHTML()}</div><aside class="cfg-detail paper" aria-live="polite"></aside>
+    <div class="cfg-foot"><span class="hint">ブロックを選ぶと詳細 · Esc で全体へ · ← → で順に移動</span>${legend}</div></div>`;
    fit(); applySel(false); rise(body);
   }
   function fit() {
    const wrap = body.querySelector('.cfg-stage'), stage = body.querySelector('#archStage'); if (!wrap || !stage) return;
    const mobile = innerWidth < 780, W = wrap.clientWidth, H = mobile ? W * 640 / 1200 : wrap.clientHeight;
    let s, x, y;
-   if (sel && !mobile) { const aw = W * .4; s = Math.min(aw / 1200, (H - 10) / 640); x = 0; y = Math.max(0, (H - 640 * s) / 2 - 10); }
+   if (how() && (sel || ov) && !mobile) { const bx = 140, by = 92, bw = 920, bh = 406, aw = W * .335; s = Math.min(aw / bw, (H - 10) / bh); x = (aw - bw * s) / 2 - bx * s; y = (H - bh * s) / 2 - by * s; }
+   else if (sel && !mobile) { const aw = W * .335; s = Math.min(aw / 1200, (H - 10) / 640); x = 0; y = Math.max(0, (H - 640 * s) / 2 - 10); }
    else { s = Math.min(W / 1200, H / 640); x = (W - 1200 * s) / 2; y = Math.max(0, (H - 640 * s) / 2); }
    stage.style.transform = `translate(${x}px,${y}px) scale(${s})`;
    if (mobile) wrap.style.height = (640 * s + 4) + 'px';
   }
   function applySel(scrollTop = true) {
+   if (how()) return applyHow(scrollTop);
    const stage = body.querySelector('#archStage'), d = body.querySelector('.cfg-detail'); if (!stage) return;
    body.querySelector('.cfg').classList.toggle('open', !!sel);
    stage.classList.toggle('mini', !!sel);
@@ -428,7 +495,32 @@ const system2Architecture = (() => {
    stage.classList.toggle('focus', !!id);
    stage.querySelectorAll('.mod').forEach(n => { n.classList.toggle('sel', n.dataset.mod === sel); n.classList.toggle('linked', linked.has(n.dataset.mod)); });
   }
-  function select(id) { sel = id; applySel(); }
+  function applyHow(scrollTop = true) {
+   const d = body.querySelector('.how-detail'), stage = body.querySelector('#archStage'); if (!d || !stage) return;
+   const open = !!(sel || ov);
+   body.querySelector('.cfg').classList.toggle('open', open);
+   stage.classList.toggle('mini', open); stage.classList.toggle('harness', open); // open: harness keywords only
+   body.querySelectorAll('.ovs .ov[data-ov]').forEach(b => b.setAttribute('aria-pressed', b.dataset.ov === ov));
+   if (ov) highlightSet(OVM[ov].mods); else highlight(sel);
+   if (open) { d.innerHTML = ov ? ovHTML(ov) : howHTML(sel); if (scrollTop) d.scrollTop = 0; rise(d); } else d.innerHTML = '';
+   fit();
+  }
+  function highlightSet(ids) {
+   const stage = body.querySelector('#archStage'); if (!stage) return; const set = new Set(ids);
+   E.forEach((e, i) => { const on = set.has(e[0]) && set.has(e[1]); stage.querySelector('#ae' + i).classList.toggle('on', on); stage.querySelector(`[data-e="${i}"]`).classList.toggle('on', on); });
+   stage.classList.toggle('focus', true);
+   stage.querySelectorAll('.mod').forEach(n => { n.classList.remove('sel'); n.classList.toggle('linked', set.has(n.dataset.mod)); });
+  }
+  /* floating window for a keyword example; the detail panel stays as it is */
+  function openTerm(mid, j) {
+   const t = DP.modules[mid].terms[j], m = byId[mid]; document.querySelector('.dwin-bg')?.remove();
+   const bg = document.createElement('div'); bg.className = 'dwin-bg';
+   bg.innerHTML = `<div class="dwin" role="dialog" aria-modal="true" style="--c:${G[m.g]}"><div class="dwin-h"><div><small>${esc(m.name)} · ${esc(t.k)}</small><h4>${t.ex.t}</h4></div><button data-dwin-x aria-label="閉じる">×</button></div>${t.ex.html}</div>`;
+   bg.addEventListener('click', e => { if (e.target === bg || e.target.closest('[data-dwin-x]')) bg.remove(); });
+   document.body.appendChild(bg); bg.querySelector('[data-dwin-x]').focus();
+  }
+  function select(id) { sel = id; ov = null; applySel(); }
+  function selectOv(id) { ov = id; sel = null; applySel(); }
 
   /* --- execution example --- */
   function renderExec() {
@@ -458,7 +550,7 @@ const system2Architecture = (() => {
   const inView = () => { const r = root.getBoundingClientRect(); return r.top < innerHeight * .5 && r.bottom > innerHeight * .5; };
   function tick(now) {
    const dt = Math.min(100, now - lastT); lastT = now;
-   if (view === 1 && exPlay && inView() && !document.hidden) {
+   if (view === 2 && exPlay && inView() && !document.hidden) {
     exT += dt; const bar = body.querySelector('.ex-ctl .bar i'); if (bar) bar.style.width = Math.min(100, exT / 6500 * 100) + '%';
     if (exT > 6500) { if (exStep === STEPS.length - 1) { exPlay = false; paintExec(); } else goEx(exStep + 1, false); }
    }
@@ -469,33 +561,39 @@ const system2Architecture = (() => {
   /* --- events --- */
   root.addEventListener('click', e => {
    const t = e.target.closest('button');
-   if (!t) { if (view === 0 && sel && e.target.closest('.cfg-stage') && !e.target.closest('.mod')) select(null); return; }
+   if (!t) { if (view <= 1 && (sel || ov) && e.target.closest('.cfg-stage') && !e.target.closest('.mod')) select(null); return; }
    const d = t.dataset;
    if (d.cxArch !== undefined) { choose(+d.cxArch); return; }
    if (d.mod) { select(sel === d.mod && t.classList.contains('mod') ? null : d.mod); return; }
+   if (d.ov) { selectOv(ov === d.ov && t.classList.contains('ov') ? null : d.ov); return; }
+   if (d.ovStep) { const k = OV.findIndex(o => o.id === ov); selectOv(OV[(k + +d.ovStep + OV.length) % OV.length].id); return; }
+   if (d.toWhat) { const id = d.toWhat; setView(0); select(id); choose(0); return; }
    if (d.modClose !== undefined) { select(null); return; }
    if (d.modStep) { stepMod(+d.modStep); return; }
+   if (d.term) { const [mid, j] = d.term.split(':'); openTerm(mid, +j); return; }
    if (d.ex !== undefined) { goEx(+d.ex); return; }
    if (d.exStep) { goEx(exStep + +d.exStep); return; }
    if (d.exPlay !== undefined) { exPlay = !exPlay; if (exPlay && exStep === STEPS.length - 1) exStep = 0; exT = 0; paintExec(); }
   });
-  root.addEventListener('mouseover', e => { if (view !== 0 || sel) return; const m = e.target.closest('.mod'); highlight(m ? m.dataset.mod : null); });
-  root.addEventListener('mouseleave', () => { if (view === 0 && !sel) highlight(null); });
+  root.addEventListener('mouseover', e => { if (view > 1 || sel || ov) return; const m = e.target.closest('.mod'); highlight(m ? m.dataset.mod : null); });
+  root.addEventListener('mouseleave', () => { if (view <= 1 && !sel && !ov) highlight(null); });
   function stepMod(k) { const i = sel ? M.findIndex(m => m.id === sel) : -1; select(M[(i + k + M.length) % M.length].id); }
   addEventListener('keydown', e => {
    if (!inView() || e.target.closest?.('input,textarea,select') || e.metaKey || e.ctrlKey || e.altKey) return;
-   if (view === 0 && e.key === 'Escape' && sel) { select(null); return; }
+   if (e.key === 'Escape' && document.querySelector('.dwin-bg')) { document.querySelector('.dwin-bg').remove(); e.stopImmediatePropagation(); return; }
+   if (view <= 1 && e.key === 'Escape' && (sel || ov)) { select(null); return; }
    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
    const k = e.key === 'ArrowRight' ? 1 : -1;
-   if (view === 0 && sel) { stepMod(k); e.preventDefault(); e.stopImmediatePropagation(); }
-   else if (view === 1) { goEx(exStep + k); e.preventDefault(); e.stopImmediatePropagation(); }
+   if (view <= 1 && sel) { stepMod(k); e.preventDefault(); e.stopImmediatePropagation(); }
+   else if (view === 1 && ov) { const j = OV.findIndex(o => o.id === ov); selectOv(OV[(j + k + OV.length) % OV.length].id); e.preventDefault(); e.stopImmediatePropagation(); }
+   else if (view === 2) { goEx(exStep + k); e.preventDefault(); e.stopImmediatePropagation(); }
   }, true);
-  addEventListener('resize', () => { if (view === 0) fit(); });
+  addEventListener('resize', () => { if (view <= 1) fit(); });
 
   function setView(i) {
    view = i; cx.querySelectorAll('.cx-tag').forEach((b, k) => b.setAttribute('aria-selected', k === i));
-   cx.classList.toggle('is-exec', i === 1);
-   if (i === 0) renderConfig(); else { exT = 0; renderExec(); }
+   cx.classList.toggle('is-exec', i === 2); cx.classList.toggle('is-how', i === 1);
+   if (i <= 1) renderConfig(); else { exT = 0; renderExec(); }
   }
   return {
    show(i) { if (i !== view) setView(i); },

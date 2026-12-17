@@ -19,11 +19,11 @@ const R={x:0,z:0,h:0}; // smoothed robot pose
 function view(sec,step){
  // [screen x, screen y, look-at height, zoom, focusX, focusZ], orientation, orbit
  const D={pose:[.66,.56,2.4,.78,0,0],yaw:.55,pitch:.2,orbit:true};
- if(sec===0&&step===0)return {pose:[.62,.6,2.6,.74,0,0],yaw:.55,pitch:.42,orbit:true};
+ if(sec===0&&step===0)return {pose:[.585,.6,3.35,.66,0,0],yaw:.22,pitch:.2,orbit:false};
  if(sec<=1)return D;
  if(sec===2){
   if(step===3)return {pose:[.68,.57,2.55,.72,0,0],yaw:.5,pitch:.3,orbit:true};
-  return {pose:[.65,.58,.35,.5,0,0],yaw:.32,pitch:.86,orbit:false};
+  return {pose:[.6,.58,.35,.5,0,0],yaw:.32,pitch:.86,orbit:false};
  }
  if(step===1)return {pose:[.66,.58,2.6,.66,0,0],yaw:.55,pitch:.5,orbit:true};
  if(step===2)return {pose:[.66,.56,1.7,.82,0,0],yaw:.9,pitch:.24,orbit:true};
@@ -147,25 +147,75 @@ function demoPose(){
 function angLerp(a,b,t){const d=Math.atan2(Math.sin(b-a),Math.cos(b-a));return a+d*t}
 
 /* ---------- scenes ---------- */
-/* Overview: the three layers of the Robot Agent stacked above the body.
-   S2 = LLM + Robot Agent Harness (formerly Upper Side Agent), S1 = ROS 2 · Robot Skill · Mission · Nav2 (formerly Lower Side Agent), S0 = real-time control. */
+/* Overview: the Robot Agent as a brain drawn with particles, over the body.
+   S2 = cerebrum = upper Agent (LLM + Robot Agent Harness, formerly Upper Side Agent)
+   S1 = cerebellum + spinal cord = lower Agent and Skill Layer (ROS 2 · Robot Skill · Mission · Nav2)
+   S0 = the body's real-time base (the brain metaphor has no counterpart for it). */
+const HERO_ICON={
+ spark:'M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18',
+ db:'M5 6c0 1.7 3.1 3 7 3s7-1.3 7-3-3.1-3-7-3-7 1.3-7 3zM5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3',
+ layers:'m12 3 9 5-9 5-9-5zM3 13l9 5 9-5',
+ tool:'M14.5 5.5a4 4 0 0 0-5.3 5.3L3.8 16.2a1.6 1.6 0 0 0 2.3 2.3l5.4-5.4a4 4 0 0 0 5.3-5.3l-2.4 2.4-2.2-.4-.4-2.2z',
+ person:'M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 3.6-7 8-7s8 3 8 7',
+ loop:'M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5',
+ doc:'M6 3h9l4 4v14H6zM9 11h7M9 15h7',
+ flag:'M5 21V4M5 4h12l-2 4 2 4H5',
+ nav:'M12 2 20 21 12 16 4 21z',
+ pin:'M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z',
+ eye:'M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
+ cube:'m12 3 8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9',
+ shield:'M12 3 5 6v6c0 4.5 3 7.8 7 9 4-1.2 7-4.5 7-9V6zM9 12l2 2 4-4',
+ gear:'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1',
+ pulse:'M2 12h4l3-7 4 14 3-7h6',
+ radar:'M12 12 19 5M12 21a9 9 0 1 1 9-9M12 16a4 4 0 1 1 4-4'
+};
+const heroPath={};for(const k in HERO_ICON)heroPath[k]=new Path2D(HERO_ICON[k]);
+const BRAIN={c:[0,4.9,0],rx:1.32,ry:.8,rz:.98};
 const LAYERS3=[
- {y:2.72,r:.9,c:C.orange,name:'S0 · 実時間制御と身体の基盤',sub:'モーター制御 · 実時間制御 · センサー処理',parts:['Motor','実時間制御','Sensor']},
- {y:3.38,r:1.22,c:C.mint,name:'S1 · 実行と局所的な判断',sub:'ROS 2 · Robot Skill · Mission · Nav2 ｜ 旧 Lower Side Agent',parts:['ROS 2','Robot Skill','Mission','Nav2','知覚 · Arm']},
- {y:4.1,r:1.0,c:C.purple,name:'S2 · 理解・推論・高次の判断',sub:'LLM ＋ Robot Agent Harness ｜ 旧 Upper Side Agent',parts:['LLM','Harness','Agent Skill']}
+ {k:'S0',y:2.66,r:.95,c:C.orange,name:'S0 · 身体の基盤 ── 実時間制御',sub:'モーター制御 · 実時間制御 · センサー処理 ｜ 脳の比喩の外側',parts:[['gear','Motor'],['pulse','実時間制御'],['radar','Sensor']]},
+ {k:'S1',y:3.55,r:1.35,c:C.mint,name:'S1 · 小脳＋脊髄 ── 下層 Agent・Skill Layer',sub:'「ロボットは今、何ができるのか？」 ｜ ROS 2 · Robot Skill · Mission · Nav2',parts:[['flag','Mission'],['nav','Nav2 制御'],['pin','Localization'],['eye','Perception'],['cube','Robot Skill'],['shield','Safety Check']]},
+ {k:'S2',y:BRAIN.c[1]-.1,r:1.95,c:C.purple,name:'S2 · 大脳 ── 上層 Agent',sub:'「システムは長期的に何をすべきか？」 ｜ LLM ＋ Robot Agent Harness',parts:[['spark','LLM 推論'],['db','Memory'],['layers','Context'],['tool','Tool Use'],['person','Human 対話'],['loop','Recovery'],['doc','Agent Skill']]}
 ];
+// local shape → world point
+function brainPt(dx,dy,dz,s=1){let y=dy<0?dy*.62:dy;const w=1+.045*Math.sin(9*Math.atan2(dy,dx)+6*dz)*Math.cos(7*dz+2*dx);return [BRAIN.c[0]+dx*BRAIN.rx*w*s,BRAIN.c[1]+y*BRAIN.ry*w*s,BRAIN.c[2]+(dz*BRAIN.rz*w+Math.sign(dz)*.05)*s]}
+const CB={c:[-.86,BRAIN.c[1]-.68,0],rx:.46,ry:.27,rz:.66};
+const brainDots=[],cbDots=[],stemDots=[];
+{let sd=97;const rr=()=>{sd=(1664525*sd+1013904223)>>>0;return sd/4294967296};
+ for(let i=0;i<1150;i++){const u=rr()*2-1,t=rr()*TAU,s=Math.sqrt(1-u*u),dx=s*Math.cos(t),dz=s*Math.sin(t),dy=u;if(Math.abs(dz)<.04&&dy>-.2)continue;const k=.9+rr()*.1;brainDots.push({p:brainPt(dx,dy,dz,k),ph:rr()*TAU,s:rr()})}
+ for(let i=0;i<190;i++){const u=rr()*2-1,t=rr()*TAU,s=Math.sqrt(1-u*u),fol=1+.06*Math.sin(u*22);cbDots.push({p:[CB.c[0]+s*Math.cos(t)*CB.rx*fol,CB.c[1]+u*CB.ry,CB.c[2]+s*Math.sin(t)*CB.rz*fol],ph:rr()*TAU,s:rr()})}
+ for(let i=0;i<150;i++){const f=rr(),a=rr()*TAU,p=stemAt(f),r=lerp(.13,.05,f)*Math.sqrt(rr());stemDots.push({p:[p[0]+Math.cos(a)*r,p[1],p[2]+Math.sin(a)*r],ph:rr()*TAU,s:rr()})}}
+function stemAt(f){const a=[-.36,BRAIN.c[1]-.4,0],b=[-.12,3.4,0],c=[0,2.4,0];const u=1-f;return [u*u*a[0]+2*u*f*b[0]+f*f*c[0],u*u*a[1]+2*u*f*b[1]+f*f*c[1],0]}
+function sulci(){const out=[];for(const s of [1,-1])for(let k=0;k<6;k++){const ph=.3+k*.24,pts=[];for(let i=0;i<=46;i++){const al=.08+i/46*(Math.PI-.16),f=ph+.07*Math.sin(7*al+k*1.7),dx=Math.sin(f)*Math.cos(al),dy=Math.cos(f),dz=s*Math.sin(f)*Math.sin(al);pts.push(brainPt(dx,dy,dz))}out.push(pts)}
+ // central sulcus (front/back divide) on each hemisphere
+ for(const s of [1,-1]){const pts=[];for(let i=0;i<=30;i++){const f=.05+i/30*1.45,al=Math.PI*.52+.12*Math.sin(i*.9);pts.push(brainPt(Math.sin(f)*Math.cos(al),Math.cos(f),s*Math.sin(f)*Math.sin(al)))}out.push(pts)}return out}
+const SULCI=sulci();
+const CBLINES=[-.55,-.25,.05,.35,.62].map(u=>{const s=Math.sqrt(1-u*u);return Array.from({length:49},(_,i)=>{const t=i/48*TAU;return [CB.c[0]+s*Math.cos(t)*CB.rx,CB.c[1]+u*CB.ry,CB.c[2]+s*Math.sin(t)*CB.rz]})});
+function dots(list,color,a,size=1.5){const cd=project(BRAIN.c).d;ctx.save();for(const o of list){const q=project(o.p),depth=clamp(.55+(q.d-cd)*.55,.18,1),tw=S.motion?.7+.3*Math.sin(time*1.6+o.ph):.85;ctx.globalAlpha=a*depth*tw*(.55+o.s*.45);circle(q.x,q.y,size*(.7+o.s*.6)*q.f,color)}ctx.restore()}
+function heroBadge(p,ic,label,color,a,front){const q=project(p),s=Math.max(18,22*q.f);ctx.save();ctx.globalAlpha=a*(front?1:.42);
+ glow(q.x,q.y,s*1.3,color,front?.18:.06);ctx.beginPath();ctx.roundRect(q.x-s/2,q.y-s/2,s,s,6);ctx.fillStyle='#0f1b2cee';ctx.fill();ctx.strokeStyle=color+(front?'cc':'66');ctx.lineWidth=1;ctx.stroke();
+ ctx.translate(q.x-s*.3,q.y-s*.3);ctx.scale(s*.6/24,s*.6/24);ctx.strokeStyle=color;ctx.lineWidth=1.9;ctx.lineJoin='round';ctx.lineCap='round';ctx.stroke(heroPath[ic]);ctx.setTransform(dpr,0,0,dpr,0,0);
+ font(9.5,front?600:500);ctx.fillStyle=front?'#e8efff':color;ctx.textAlign='center';ctx.textBaseline='top';ctx.fillText(label,q.x,q.y+s/2+4);ctx.restore()}
 function sceneHero(a){
- LAYERS3.forEach((L,k)=>{
-  stroke3(ring(L.r,L.y),L.c,1.4,.85*a,true,L.c+'10');
-  L.parts.forEach((n,i)=>{const ang=i*TAU/L.parts.length+time*(.06+k*.015)+k*.7,p=[Math.cos(ang)*L.r,L.y,Math.sin(ang)*L.r],q=node(p,L.c,3.2,true,a);
-   stroke3([p,[0,L.y,0]],L.c,.5,.18*a);
-   const front=project(p).d>project([0,L.y,0]).d-.05;ctx.save();ctx.globalAlpha=a*(front?.95:.4);font(9.5,500);ctx.fillStyle=front?'#e8efff':L.c;ctx.textAlign='center';ctx.fillText(n,q.x,q.y-10);ctx.restore()});
-  sideLabel(ring(L.r,L.y),W<781?L.name.split(' · ')[0]:L.name,L.c,{size:W<781?9:11,sub:W<781?null:L.sub,alpha:a});
- });
- // S2 → S1: call capabilities · S1 → S2: results; S1 → S0: commands; the body underneath.
- flow([-.22,4.1,0],[-.22,3.38,0],'#c6b2fa',3,.22,a);flow([.22,3.38,0],[.22,4.1,0],'#8be0ce',2,.22,a);
- flow([-.22,3.38,0],[-.22,2.72,0],'#8be0ce',3,.28,a);flow([.22,2.72,0],[.22,3.38,0],'#efb879',2,.28,a);
- flow([0,2.72,0],[0,2.2,0],'#efb879',2,.3,a);
+ const mob=W<781;
+ // rings carrying each layer's parts
+ LAYERS3.forEach((L,k)=>stroke3(ring(L.r,L.y),L.c,1,.45*a,true,L.c+'08',[4,6]));
+ // body base glow
+ stroke3(ring(.55,2.4),C.orange,1.2,.5*a,true,C.orange+'14');
+ // brain: cerebrum (S2), cerebellum + spinal cord (S1)
+ SULCI.forEach(pts=>stroke3(pts,'#c6b2fa',1,.42*a));
+ dots(brainDots,'#c6b2fa',a,1.55);
+ CBLINES.forEach(pts=>stroke3(pts,'#8be0ce',1,.5*a));
+ dots(cbDots,'#8be0ce',a,1.3);dots(stemDots,'#8be0ce',a,1.25);
+ const stem=Array.from({length:21},(_,i)=>stemAt(i/20));stroke3(stem,'#8be0ce',1,.35*a);
+ // signals: S2 → S1 → S0 down the spinal cord, results back up
+ if(S.motion)for(let i=0;i<3;i++){const f=(time*.22+i/3)%1,q=project(stemAt(f));ctx.save();ctx.globalAlpha=a;glow(q.x,q.y,9,'#c6b2fa',.35);circle(q.x,q.y,1.8,'#efe8ff');ctx.restore()}
+ flow([.3,3.55,.2],[.3,BRAIN.c[1]-.5,.2],'#8be0ce',2,.2,a);
+ if(!mob){const q=project([.4,4.05,.22]);ctx.save();ctx.globalAlpha=a*.85;font(9,500);ctx.fillStyle='#f3a6c8';ctx.textAlign='left';ctx.fillText('非同期監視 · 必要時のみ介入',q.x+8,q.y);ctx.restore()}
+ // icon badges orbiting each layer
+ const cd=k=>project([0,LAYERS3[k].y,0]).d;
+ LAYERS3.forEach((L,k)=>{L.parts.forEach(([ic,n],i)=>{const ang=i*TAU/L.parts.length+time*(.05+k*.012)+k*.9,p=[Math.cos(ang)*L.r,L.y+(k===2?-.05:0),Math.sin(ang)*L.r];
+   stroke3([p,[0,L.y,0]],L.c,.5,.12*a);heroBadge(p,ic,n,L.c,a,project(p).d>cd(k)-.05)});
+  sideLabel(ring(L.r,L.y),mob?L.name.split(' ── ')[0]:L.name,L.c,{size:mob?9:11,sub:mob?null:L.sub,alpha:a})});
 }
 function goalMarker(p,color,a,label=null,r=.45){stroke3(ring(r,.02,p[0],p[1],48),color,1.2,.7*a,true,color+'10');stroke3([[p[0],0,p[1]],[p[0],1.1,p[1]]],color,1,.6*a);stroke3([[p[0],1.1,p[1]],[p[0]+.32,1.0,p[1]],[p[0],.9,p[1]]],color,1,.8*a,true,color+'40');if(label)caption3([p[0],1.45,p[1]],label,color,{size:10,alpha:a*.9})}
 function senseCone(a,len=2.3,spread=.5,color='#8fc6ff',dirOffset=0,from=null,downTo=.1){
@@ -323,7 +373,7 @@ function renderCopy(sec){
 let ptsDemo=-1;
 function renderPoints(){
  const r=Math.min(S.step[2],2);if(r===ptsDemo)return;ptsDemo=r;
- const rank={'●':0,'○':1,'—':2},order=POINTS.map((_,i)=>i).sort((x,y)=>rank[MATRIX[r][x]]-rank[MATRIX[r][y]]||x-y);
+ const order=POINTS.map((_,i)=>i); // fixed order; relevance only changes brightness
  $('#pts2').innerHTML=`<small>${DEMOS[r].name} で確かめる System 2 の優位性 <em>● 主な検証　○ 関連</em></small><div>${order.map(i=>{const v=MATRIX[r][i],h=HYPOTHESES[i];return `<span class="pt ${v==='●'?'p':v==='○'?'s':'n'}" style="--c:${h.color}"${S2UI.tip(`<small>point ${i+1} · ${MATRIX_NOTE[v]}</small><b>${esc(POINTS[i])}</b><p>${esc(h.text)}</p>`)}><i>point ${i+1}</i><b>${esc(POINTS[i])}</b><em>${v}</em></span>`}).join('')}</div>`;
 }
 function renderAll(){for(let i=0;i<4;i++)renderCopy(i)}

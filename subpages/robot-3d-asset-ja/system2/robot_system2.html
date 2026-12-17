@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#090e18"><meta name="description" content="System 2 · Robot Agent Harness の研究構想・システム設計・実証目標・評価を、Robot Atlas と同じ機体の上で探索する。"><title>System 2 · Robot Agent Harness — Robot Capability Atlas</title>
-<link rel="stylesheet" href="../3d-view/atlas-base.css"><link rel="stylesheet" href="system2.css"><link rel="stylesheet" href="system2-chapters.css"><link rel="stylesheet" href="system2-paper.css"></head><body>
+<link rel="stylesheet" href="../3d-view/atlas-base.css"><link rel="stylesheet" href="system2.css"><link rel="stylesheet" href="system2-chapters.css"><link rel="stylesheet" href="system2-paper.css"><link rel="stylesheet" href="system2-story.css"></head><body>
 <canvas id="world" aria-label="ロボットと System 2 の構成。ドラッグで回転、ノードをクリックで詳細を表示"></canvas><div id="vignette"></div><div id="inside" aria-hidden="true"></div><div id="modelStatus" role="status">Robot Atlas のモデルを読み込み中…</div>
 <header><a class="brand" href="../3d-view/robot_capability_atlas_immersive.html" aria-label="Robot Capability Atlas に戻る"><span class="mark"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.1"><circle cx="16" cy="16" r="10"/><ellipse cx="16" cy="16" rx="5" ry="14" transform="rotate(42 16 16)"/><path d="M3 16h26M16 3v26" opacity=".6"/><circle cx="16" cy="16" r="2" fill="currentColor"/></svg></span><span>System 2 · Robot Agent Harness<small>ROBOT CAPABILITY ATLAS / MIND &amp; BODY</small></span></a><nav class="nav" aria-label="テーマ"><button data-go="0" class="active">Background</button><button data-go="1">Architecture</button><button data-go="2">Demos</button><button data-go="3">Evaluation</button><a class="back-atlas" href="../3d-view/robot_capability_atlas_immersive.html">↩ Atlas</a></nav><span class="version">V0.3 · 2026.12</span></header>
 <div class="scroll-progress" aria-label="テーマ"><button data-go="0" class="active" aria-label="背景と動機"></button><button data-go="1" aria-label="システム設計"></button><button data-go="2" aria-label="実証目標"></button><button data-go="3" aria-label="評価・議論"></button></div>
@@ -16,7 +16,10 @@
 <script defer src="../3d-view/robot-model.bundle.js" onerror="document.getElementById('modelStatus').textContent='3D モデルを読み込めません。../3d-view/robot-model.bundle.js を確認してください。'"></script>
 <script defer src="system2-data.js"></script>
 <script defer src="system2-ui.js"></script>
+<script defer src="system2-story-data.js"></script>
+<script defer src="system2-story.js"></script>
 <script defer src="system2-background.js"></script>
+<script defer src="system2-philosophy.js"></script>
 <script defer src="system2-arch.js"></script>
 <script defer src="system2-eval.js"></script>
 <script defer src="system2-app.js"></script>

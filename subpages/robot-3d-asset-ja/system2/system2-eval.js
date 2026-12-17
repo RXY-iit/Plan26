@@ -175,7 +175,7 @@ const system2Evaluation = (() => {
      <div class="pr"><span class="pl">Plan</span><div class="s1"><em>System 1 が独立して実行 — 間のモデル要求なし</em><div>${rob}</div></div><span class="pl">Review</span></div></div>
      <div class="why2c"><div><i>1</i><b>委託と制御権の引き渡し</b><span>身体能力と System 1 の仕組みを理解し、独立して実行できる部分をまとめて委託する。実行中は Token を消費しない。</span></div>
      <div><i>2</i><b>Context の編成</b><span>固定の前置部で Prompt Cache が効き、画像は必要なときだけ、状態は末尾に集約する。入力・出力 Token が減り、応答も速い。</span></div></div>
-     <button class="lnk" data-go-step="1:1">Execution Example で流れを見る →</button></section>
+     <button class="lnk" data-go-step="1:2">Execution Example で流れを見る →</button></section>
    </div>
   </article>`;
  }

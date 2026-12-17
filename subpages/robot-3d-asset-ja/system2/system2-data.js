@@ -4,7 +4,7 @@ const C={purple:'#b6a2ff',blue:'#9ebdff',mint:'#8be0ce',orange:'#efb879',pink:'#
 
 const SECTIONS=[
  {key:'background',name:'Background & Motivation',index:'01 / BACKGROUND & MOTIVATION',hud:'01 / BACKGROUND',steps:['Overview','Why Robot Harness?','Why Robot-specific Harness?']},
- {key:'architecture',name:'System Architecture',index:'02 / SYSTEM ARCHITECTURE',hud:'02 / ARCHITECTURE',steps:['System Configuration','Execution Example']},
+ {key:'architecture',name:'System Architecture',index:'02 / SYSTEM ARCHITECTURE',hud:'02 / ARCHITECTURE',steps:['System Config','Design Philosophy','Execution Example']},
  {key:'demos',name:'Demonstrations',index:'03 / DEMONSTRATIONS',hud:'03 / DEMONSTRATIONS',steps:['Demo 1','Demo 2','Demo 3']},
  {key:'evaluation',name:'Evaluation',index:'04 / EVALUATION',hud:'04 / EVALUATION',steps:['Overview','Controllability','Success Rate','Cost & Efficiency']}
 ];
