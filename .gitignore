@@ -14,7 +14,7 @@ raw/
 
 # reference materials not used by the pages (kept locally, not tracked)
 subpages/robot-3d-asset-ja/system2/referece/
-subpages/robot-3d-asset-ja/system2/media/
+# subpages/robot-3d-asset-ja/system2/media/
 subpages/robot-3d-asset-ja/blender/
 subpages/robot-3d-asset-ja/development/
 subpages/robot-3d-asset-ja/design-notes/
