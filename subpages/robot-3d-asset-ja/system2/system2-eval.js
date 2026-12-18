@@ -1,6 +1,6 @@
-/* Evaluation chapter: three axes × three systems. Left: navigation, right: light detail panel.
-   All numbers here are placeholders or qualitative observations. Replace the values in EVAL_DATA once experiments are measured:
-   a number in 0..1 draws a bar, null draws a dashed "待補充" placeholder. */
+/* Evaluation chapter: three axes × three systems.
+   EVAL_DATA holds the evaluation plan and qualitative observations. The box-inspection comparison
+   uses the shared Background Compare component. */
 const EVAL_DATA = {
  /* expected level, 1 Low · 2 Medium · 3 High · 4 Very High — design placeholder, not a result */
  expect: {ctrl: [2, 1, 3], succ: [2, 2, 3], cost: [4, 1, 3]},
@@ -33,7 +33,7 @@ const EVAL_DATA = {
 };
 
 const system2Evaluation = (() => {
- const {esc, tip, rise} = S2UI;
+ const {rise} = S2UI;
  const SYS = [
   {k: 'trad', n: 'Traditional', full: 'Traditional Robot Control System', jp: '従来の Robot System（Nav2 · BT · Mission）', c: '#8b95a7', d: '#a9b4c8'},
   {k: 'gen', n: 'General Harness', full: 'General-purpose Agent Harness', jp: '汎用 Agent Harness（Codex など）', c: '#d68a3c', d: '#efa866'},
@@ -51,7 +51,7 @@ const system2Evaluation = (() => {
    items: [['Token 消費', '入力 · キャッシュ · 出力の内訳'], ['API Call 回数', '1 タスクあたりのモデル要求'], ['実行時間', 'タスク開始から報告まで'], ['委託の効率', 'モデルを呼ばずに System 1 が実行した動作の割合']],
    cases: ['Approach Box', '部屋の巡回']}
  ];
- const NAV = [{n: 'Overview', jp: '3D で俯瞰', c: '#9ebdff'}, ...AX];
+ const NAV = [{n: 'Overview', jp: '全体像', c: '#9ebdff'}, ...AX.map((a, i) => ({...a, jp: ['制御可能性', '成功率', 'コスト・効率'][i]}))];
 
  /* ---------- small chart helpers ---------- */
  const lvBar = (lv, c, max = 4) => `<span class="lvb"><i style="width:${lv / max * 100}%;background:${c}"></i></span><em>${LV[lv]}</em>`;
@@ -61,7 +61,7 @@ const system2Evaluation = (() => {
 
  function sideNav(cur) {
   const mini = a => `<span class="mini3">${SYS.map((s, j) => `<i style="height:${EVAL_DATA.expect[a.k][j] / 4 * 100}%;background:${s.c}"></i>`).join('')}</span>`;
-  return `<nav class="ev-nav" aria-label="Evaluation">${NAV.map((a, i) => `<button class="ev-tab" data-ev="${i}" aria-selected="${cur === i}" style="--c:${a.c}"><i>0${i}</i><span><b>${a.n}</b><small>${a.jp}</small></span>${i ? mini(a) : ''}</button>`).join('')}</nav>
+  return `<nav class="ev-nav" aria-label="Evaluation">${NAV.map((a, i) => `<button class="ev-tab" data-ev="${i}" aria-selected="${cur === i}" style="--c:${a.c}"><i>0${i}</i><span><b>${a.jp}</b><small>${a.n}</small></span>${i ? mini(a) : ''}</button>`).join('')}</nav>
    <div class="ev-sys"><small>比較する 3 つのシステム</small>${SYS.map(s => `<div style="--s:${s.c}"><i></i><span><b>${s.full}</b><em>${s.jp}</em></span></div>`).join('')}
     <p>他の Robot Harness との直接比較は行わない — 標準となる構成がまだ定まっていないため。検証するのは <b>Harness を導入する価値</b> と <b>Robot 専用に設計する価値</b>。</p></div>
    <p class="ev-ph"><span class="phd">待補充</span> 未計測　<span class="hatch"></span> 定性的な観察　バーの長さは想定・相対値</p>`;
@@ -157,6 +157,17 @@ const system2Evaluation = (() => {
 
  /* ---------- 03 Cost & Efficiency ---------- */
  function cost() {
+  return `<article class="dt ev cost-view" style="--c:${C.gold}">
+   <div class="dt-h"><small>03 · COST &amp; EFFICIENCY · ${AX[2].jp}</small>
+    <h3>箱の観察タスク · Codex と Robot Harness</h3>
+    <p>同じ機体・同じ指示で、2 つの実行過程と成功までのコストを比べる。</p>
+   </div>
+   ${system2Story.compareContent('evaluation-compare')}
+   <details class="pane cost-fold"><summary>評価設計・関連ケース</summary>${costEvaluationPlan()}</details>
+  </article>`;
+ }
+
+ function costEvaluationPlan() {
   const a = AX[2], ap = EVAL_DATA.approach, cols = [SYS[1].c, '#b9772f', SYS[2].c];
   const chart = `<div class="gbar">${ap.metrics.map(m => `<div class="gg"><div class="gb">${m.v.map((v, j) => v === null
    ? `<div class="bar nil" style="--s:${cols[j]}"><span>?</span></div>`
@@ -165,9 +176,9 @@ const system2Evaluation = (() => {
   const tbl = `<table class="abt"><thead><tr><th></th>${ap.conds.map(c => `<th>${c.n}</th>`).join('')}</tr></thead><tbody><tr><th>タスク入力</th>${ap.conds.map(c => `<td>${c.s}</td>`).join('')}</tr><tr><th>結果</th>${ap.conds.map(c => `<td>${mark(c.result)}</td>`).join('')}</tr>${ap.metrics.map(m => `<tr><th>${m.k}</th>${m.obs.map(o => `<td>${o === '待補充' ? ph : o}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
   const gen = ['移動', '観察', '移動', '観察', '分析'].map(x => `<div><span class="api">API Call</span><i></i><span class="act">${x}</span></div>`).join('');
   const rob = ['移動', '撮影', '移動', '撮影', '移動', '撮影'].map(x => `<span>${x}</span>`).join('');
-  return `<article class="dt ev" style="--c:${a.c}">${axisHead(a, 3)}
+  return `<div class="dt ev" style="--c:${a.c}">${axisHead(a, 3)}
    <div class="dt-g ev-g2">
-    <section class="pane case"><h4>Approach Box · 同じ成功までのコスト ${badge('定性 · 相対値')}</h4>${chart}${tbl}
+    <section class="pane case"><h4>Approach Box · Prompt / Skill 条件別の比較 ${badge('定性 · 相対値')}</h4>${chart}${tbl}
      <p class="note">Robot 専用 Harness の価値は Skill を渡すことだけではない。Context・Tool Use・Memory・実行の仕組みの設計で、同じタスクをより効率よく終える。</p></section>
     <section class="pane case"><h4>Case 01 · 長いタスクの委託 <em>部屋を巡回し、フォークリフトの台数と人の有無を確かめる</em></h4>
      <div class="pat"><small style="color:${SYS[1].c}">General-purpose Agent — 1 手ごとにモデルへ要求して判断</small><div class="pg">${gen}</div>
@@ -177,7 +188,7 @@ const system2Evaluation = (() => {
      <div><i>2</i><b>Context の編成</b><span>固定の前置部で Prompt Cache が効き、画像は必要なときだけ、状態は末尾に集約する。入力・出力 Token が減り、応答も速い。</span></div></div>
      <button class="lnk" data-go-step="1:2">Execution Example で流れを見る →</button></section>
    </div>
-  </article>`;
+  </div>`;
  }
 
  const VIEWS = [null, ctrl, succ, cost];
@@ -195,6 +206,11 @@ const system2Evaluation = (() => {
     cx.classList.toggle('is-3d', i === 0);
     if (i === 0) { hl = null; p3.innerHTML = overview3d(null); p3.scrollTop = 0; rise(p3); return; }
     side.innerHTML = sideNav(i);
+    const tabs = side.querySelector('.ev-nav');
+    const activeTab = tabs.querySelector('[aria-selected="true"]');
+    if (tabs.scrollWidth>tabs.clientWidth) {
+     tabs.scrollLeft += Math.max(0,activeTab.getBoundingClientRect().right-tabs.getBoundingClientRect().right);
+    }
     main.innerHTML = VIEWS[i](); main.scrollTop = 0; rise(main);
    },
    highlight(i) { if (cur === 0) { hl = i; p3.querySelectorAll('.e3-ax').forEach((b, k) => b.classList.toggle('on', k === i)); } }

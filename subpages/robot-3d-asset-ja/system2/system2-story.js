@@ -41,6 +41,7 @@ const system2Story = (() => {
   tools: '<path d="M14.5 5.5a4 4 0 0 0-5.3 5.3L3.8 16.2a1.6 1.6 0 0 0 2.3 2.3l5.4-5.4a4 4 0 0 0 5.3-5.3l-2.4 2.4-2.2-.4-.4-2.2z"/>',
   term: '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="m7 9 3 3-3 3M12 15h5"/>',
   braces: '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M10 8c-1.5 0-2 .6-2 1.8v.7c0 .9-.4 1.5-1.3 1.5.9 0 1.3.6 1.3 1.5v.7c0 1.2.5 1.8 2 1.8M14 8c1.5 0 2 .6 2 1.8v.7c0 .9.4 1.5 1.3 1.5-.9 0-1.3.6-1.3 1.5v.7c0 1.2-.5 1.8-2 1.8"/>',
+  note: '<path d="M6 3.5h8l3 3V20H6zM14 3.5V7h3M9 11h5m-5 4h5"/>',
   person: '<circle cx="12" cy="7.5" r="3.5"/><path d="M5 21c0-4 3-7 7-7s7 3 7 7"/>'
  };
  const icon = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
@@ -260,24 +261,77 @@ const system2Story = (() => {
   return shell(i, 'Robot Harness によって、何が変わるのか？', '同じ箱の観察タスクを、Robot-specific Harness で実行する。タスクを先に理解し、人と一度で確認し、動作を委託する。', body);
  }
 
- /* ---- Page 05 · Compare: flow, numbers and qualities on one page ---- */
- function pCompare(i) {
-  // API dots above each step: the general agent reasons around every small action, the harness mostly at plan and check
-  const nApi = (t, kind) => kind === 'after' ? (/計画|確認・報告/.test(t) ? 2 : 1) : (/分析|観察|探索|確認|計画/.test(t) ? 3 : 2);
-  const lane = (arr, hum, kind) => arr.map((t, k) => `<span class="${hum.includes(k) ? 'hm' : ''}" style="--d:${(k * .12).toFixed(2)}s"><u>${'<i class="api"></i>'.repeat(nApi(t, kind))}</u><b>${t}</b></span>`).join('<em>→</em>');
-  const max = r => Math.max(r[2], r[3]);
-  const quant = MET.rows.filter(r => typeof r[2] === 'number').map(r => `<div class="qrow"><b>${r[1]}</b><div class="qb"><span class="b" style="width:${(r[2] / max(r) * 100).toFixed(1)}%"><em>${r[2].toLocaleString()} ${r[4]}</em></span><span class="a" style="width:${(r[3] / max(r) * 100).toFixed(1)}%"><em>${r[3].toLocaleString()} ${r[4]}</em></span></div><strong>−${Math.round((1 - r[3] / r[2]) * 100)}%</strong></div>`).join('');
-  const qual = S.qualitative.map(([k, a, b]) => `<b>${k}</b><span>${a}</span><span class="s2">${b}</span>`).join('');
-  const body = `<div class="cpgrid">
-    <section class="hvtl on cp-flow"><h5>Before / After の実行の流れ <em>● = API Call · ピンク = Human 介入</em></h5>
-     <div class="lane before"><small>Before · General-purpose Agent（Codex 直接適用）</small><div>${lane(S.timelineBefore, S.humanIn.before, 'before')}</div></div>
-     <div class="lane after"><small>After · Robot-specific Harness</small><div>${lane(S.timelineAfter, S.humanIn.after, 'after')}</div></div>
-     <p>Before は小さな判断と観察を何度も往復し、Human の補足で前に進む。After は最初にまとめて確認し、連続する動作を System 1 に任せる。</p></section>
-    <section class="hvq on"><h5>量的な比較 ${demoBadge()}</h5><div class="qlegend"><span class="b">Before · Codex</span><span class="a">After · Robot Harness</span></div>${quant}<p class="qnote">タスク達成はどちらも「成功」。差は、成功までにかかる時間・費用・人の手間に現れる。</p></section>
-    <section class="hvc on"><h5>定性的な比較</h5><div class="cmp3"><b></b><em>General-purpose Agent</em><em class="s2">Robot-specific Harness</em>${qual}</div><div class="concl"><small>結論</small>${S.conclusion}</div></section>
-   </div>`;
-  return shell(i, 'Before / After ── 何が、どれだけ変わったか', '同じ機体・同じタスクで、Codex の直接適用と Robot-specific Harness を比較する。', body);
+ /* ---- Shared Compare: Background and Evaluation ---- */
+ const comparisons = {
+  before: {label:'Before · General-purpose Agent（Codex 直接適用）', timeline:S.timelineBefore, steps:S.codexSteps,
+   notes:{0:0,3:1,10:2,8:3,14:4}},
+  after: {label:'After · Robot-specific Harness', timeline:S.timelineAfter, steps:S.harnessSteps,
+   notes:{0:0,1:1,2:2,3:3,4:4}}
+ };
+
+ function compareLane(kind, id) {
+  const {label,timeline,steps,notes} = comparisons[kind];
+  const panelId = id+'-'+kind;
+  const nodes = timeline.map((text,index)=>{
+   const pulseCount = kind==='after' ? (/計画|確認・報告/.test(text)?2:1) : (/分析|観察|探索|確認|計画/.test(text)?3:2);
+   const human = S.humanIn[kind].includes(index);
+   const step = steps[notes[index]];
+   const node = step
+    ? `<button type="button" class="cp-task" data-compare-note="${kind}:${notes[index]}" aria-expanded="false" aria-controls="${panelId}" aria-label="${esc(text)} · ${esc(step.t)} の概要">${icon('note')}${esc(text)}</button>`
+    : `<b>${esc(text)}</b>`;
+   return `<span class="${human?'cp-human':''}" style="--d:${(index*.12).toFixed(2)}s"><u aria-hidden="true">${'<i class="api"></i>'.repeat(pulseCount)}</u>${node}${human?'<small class="sr">Human 介入</small>':''}</span>`;
+  }).join('<em aria-hidden="true">→</em>');
+  return `<div class="lane ${kind}"><small>${label}</small><div>${nodes}</div></div>
+   <div class="cp-detail" id="${panelId}" aria-live="polite" hidden></div>`;
  }
+
+ function compareMetric([key,label,before,after,unit]) {
+  const max = Math.max(before,after);
+  const delta = before>0 ? Math.round((after-before)/before*100) : null;
+  const change = delta===null?'—':`${delta<0?'−':delta>0?'+':''}${Math.abs(delta)}%`;
+  const bar = (value,cls)=>`<span class="${cls}" style="width:${max>0?value/max*100:0}%"><em>${value.toLocaleString('ja-JP')}${unit?' '+esc(unit):''}</em></span>`;
+  return `<div class="qrow" data-compare-metric="${esc(key)}"><b>${esc(label)}</b><div class="qb">${bar(before,'b')}${bar(after,'a')}</div><strong>${change}</strong></div>`;
+ }
+
+ function compareContent(id) {
+  const [,resultLabel,resultBefore,resultAfter] = metric('success');
+  const quant = MET.rows.filter(row=>typeof row[2]==='number' && typeof row[3]==='number').map(compareMetric).join('');
+  const qual = S.qualitative.map(([label,before,after])=>`<b>${esc(label)}</b><span>${esc(before)}</span><span class="s2">${esc(after)}</span>`).join('');
+  return `${command('slim')}<div class="cpgrid">
+    <section class="hvtl on cp-flow"><h5>Before / After の実行の流れ <em>● モデル呼び出し（模式図） · ピンクは Human 介入</em>
+      <span class="cp-note-key">${icon('note')} クリックでタスク概要</span></h5>
+     ${compareLane('before',id)}${compareLane('after',id)}
+     <p>Before は小さな判断と観察を何度も往復し、Human の補足で前に進む。After は最初にまとめて確認し、連続する動作を System 1 に任せる。</p></section>
+    <section class="hvq on"><h5>量的な比較 ${demoBadge()}</h5><div class="qlegend"><span class="b">Before · Codex</span><span class="a">After · Robot Harness</span></div>
+     <div class="cp-result"><b>${esc(resultLabel)}</b><span>Codex <strong>${esc(resultBefore)}</strong></span><span>Robot Harness <strong>${esc(resultAfter)}</strong></span></div>
+     ${quant}<p class="qnote">成功までにかかる時間・費用・人の手間を比較。 ${MET.demo?esc(MET.note):''}</p></section>
+    <section class="hvc on"><h5>定性的な比較</h5><div class="cmp3"><b></b><em>General-purpose Agent</em><em class="s2">Robot-specific Harness</em>${qual}</div><div class="concl"><small>結論</small>${esc(S.conclusion)}</div></section>
+   </div>`;
+ }
+
+ function pCompare(i) {
+  return shell(i, 'Before / After ── 何が、どれだけ変わったか', '同じ機体・同じタスクで、Codex の直接適用と Robot-specific Harness を比較する。', compareContent('background-compare'));
+ }
+
+ document.addEventListener('click', e => {
+  const button = e.target.closest?.('[data-compare-note]');
+  if (!button) return;
+  const flow = button.closest('.cp-flow');
+  const previous = flow.querySelector('[data-compare-note][aria-expanded="true"]');
+  if (previous) {
+   previous.setAttribute('aria-expanded','false');
+   document.getElementById(previous.getAttribute('aria-controls')).hidden = true;
+  }
+  if (previous===button) return;
+  const [kind,index] = button.dataset.compareNote.split(':');
+  const step = comparisons[kind].steps[+index];
+  const panel = document.getElementById(button.getAttribute('aria-controls'));
+  panel.innerHTML = `<b>${esc(step.t)}</b><p>${esc(step.d)}</p>
+   ${step.hint?`<blockquote>${icon('person')} <span>${esc(step.hint)}</span></blockquote>`:''}
+   <small>${MET.demo?'仮データ · ':''}API Call ${step.calls} 回 · Human 介入 ${step.human} 回</small>`;
+  button.setAttribute('aria-expanded','true');
+  panel.hidden = false;
+ });
 
  /* ---------- builds and page changes ---------- */
  let page = -1, build = 0, mainEl = null;
@@ -358,5 +412,5 @@ const system2Story = (() => {
   if (!pb) return; const r = c ? c.dataset.r : null;
   pb.querySelectorAll('[data-r]').forEach(n => n.classList.toggle('hot', n.dataset.r === r));
  });
- return {PAGES, render, step, side, links, get page() { return page; }};
+ return {PAGES, render, step, side, links, compareContent, get page() { return page; }};
 })();

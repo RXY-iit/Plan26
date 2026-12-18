@@ -492,3 +492,9 @@
  .cx-ev.is-3d .ev3d{width:100%;max-height:48svh;background:#0a1220e6;border-radius:14px;padding:10px}
  .cx-ev.is-3d{justify-content:flex-end}
 }
+
+/* Cost & Efficiency · evaluation plan below the shared comparison */
+.paper .cost-fold{display:block;padding:7px 10px;font-size:11px}
+.cost-fold>summary{cursor:pointer;font-weight:600;color:var(--ink)}
+.cost-fold>summary:hover{text-decoration:underline;text-underline-offset:2px}
+.cost-fold[open]>summary{margin-bottom:8px}

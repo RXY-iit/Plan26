@@ -434,7 +434,7 @@ const system2Architecture = (() => {
   const m = byId[id], P = DP.modules[id] || {pos:'（準備中）', tech:[]}, c = G[m.g], idx = M.indexOf(m);
   const ovs = (P.ov || []).map(k => OVM[k]).filter(Boolean).map(o => `<button data-ov="${o.id}" style="--c:${o.c}"><i>${o.n}</i>${o.t}</button>`).join('');
   return `<div class="ad-top"><div class="ad-nav"><button data-mod-step="-1" aria-label="前のモジュール">←</button><span>${idx + 1} / ${M.length}</span><button data-mod-step="1" aria-label="次のモジュール">→</button></div><button class="ad-x" data-mod-close aria-label="閉じる">×</button></div>
-   <div class="ad-head" style="--c:${c}"><small>DESIGN PHILOSOPHY · ${GROUP_NAME[m.g]}</small><h3>${m.name}</h3><p>${esc(m.sub)}</p></div>
+   ${system2Examples.withCards(`<div class="ad-head" style="--c:${c}"><small>DESIGN PHILOSOPHY · ${GROUP_NAME[m.g]}</small><h3>${m.name}</h3><p>${esc(m.sub)}</p></div>`, `module:${id}`)}
    ${P.key ? `<blockquote class="dkey" style="--c:${c}">${P.key}</blockquote>` : ''}
    <div class="dp2" style="--c:${c}"><section><span><i>1</i>POSITIONING · 位置づけと期待</span><p>${P.pos}</p></section><section><span><i>2</i>DESIGN &amp; TECHNOLOGY · 設計と技術</span><ul>${P.tech.map(t => `<li>${t}</li>`).join('')}</ul></section></div>
    ${P.terms ? `<div class="dterms" style="--c:${c}"><h5>キーワードと実例</h5><ul>${P.terms.map((t, j) => `<li><b>${t.k}</b><span>${t.d}</span>${t.ex ? `<button data-term="${id}:${j}">例を見る ▸</button>` : '<em>考え方</em>'}</li>`).join('')}</ul></div>` : ''}
@@ -448,13 +448,13 @@ const system2Architecture = (() => {
   const o = OVM[id], k = OV.indexOf(o);
   const parts = [['PROBLEM / EXAMPLE', '問題・事例', o.problem], ['WHY IT MATTERS', 'なぜ重要か', o.why], ['CORE DESIGN PHILOSOPHY', '核となる設計思想', o.core], ['DESIGN & IMPLEMENTATION', '設計と実装', o.impl]];
   return `<div class="ad-top"><div class="ad-nav"><button data-ov-step="-1" aria-label="前の観点">←</button><span>${k + 1} / ${OV.length}</span><button data-ov-step="1" aria-label="次の観点">→</button></div><button class="ad-x" data-mod-close aria-label="閉じる">×</button></div>
-   <div class="ad-head" style="--c:${o.c}"><small>OVERALL DESIGN PHILOSOPHY · ${o.n}</small><h3>${o.t}</h3><p>${o.jp} ── ${o.sum}</p></div>
+   ${system2Examples.withCards(`<div class="ad-head" style="--c:${o.c}"><small>OVERALL DESIGN PHILOSOPHY · ${o.n}</small><h3>${o.t}</h3><p>${o.jp} ── ${o.sum}</p></div>`, `overall:${id}`)}
    <div class="dp4" style="--c:${o.c}">${parts.map(([en, jp, html], j) => `<section class="rise"><span><i>${j + 1}</i>${en} · ${jp}</span><div>${html || '<p class="xnote">（準備中）</p>'}</div></section>`).join('')}</div>
    <div class="dlink"><small>関連するモジュール</small>${o.mods.map(mid => `<button data-mod="${mid}" style="--c:${G[byId[mid].g]}">${byId[mid].short}</button>`).join('')}</div>`;
  }
 
  function mount(root, choose) {
-  root.innerHTML = `<div class="cx cx-arch"><div class="cx-top"><div class="cx-kicker"><b>02</b> SYSTEM ARCHITECTURE</div><nav class="cx-tags" role="tablist" aria-label="System Architecture">${[['System Config','WHAT','構成と各モジュールの職責'],['Design Philosophy','HOW','設計思想 · 設計の考え方'],['Execution Example','EXAMPLE','巡回タスクでの実行の流れ']].map(([n, r, d], k) => `<button class="cx-tag" role="tab" data-key="ar${k}" data-cx-arch="${k}"><i>0${k + 1}</i><span><b>${n}</b><small><em class="role">${r}</em>${d}</small></span></button>`).join('')}</nav></div><div class="cx-body"></div></div>`;
+  root.innerHTML = `<div class="cx cx-arch"><div class="cx-top"><div class="cx-kicker"><b>02</b> SYSTEM ARCHITECTURE</div><nav class="cx-tags" role="tablist" aria-label="System Architecture">${[['システム構成','WHAT','System Configuration'],['設計思想','HOW','Design Philosophy'],['実行例','EXAMPLE','Execution Example']].map(([n, r, d], k) => `<button class="cx-tag" role="tab" data-key="ar${k}" data-cx-arch="${k}"><i>0${k + 1}</i><span><b>${n}</b><small><em class="role">${r}</em>${d}</small></span></button>`).join('')}</nav></div><div class="cx-body"></div></div>`;
   const cx = root.firstChild, body = cx.querySelector('.cx-body');
   let view = -1, sel = null, ov = null, exStep = 0, exPlay = !S2UI.reduced.matches, exT = 0, lastT = performance.now();
 
@@ -463,8 +463,8 @@ const system2Architecture = (() => {
   function renderConfig() {
    const legend = `<span class="legend">${Object.values(KIND).map(([n, c]) => `<span style="--k:${c}"><i></i>${n}</span>`).join('')}</span>`;
    body.innerHTML = how()
-    ? `<div class="cfg how"><div class="cfg-stage">${stageHTML()}</div><aside class="cfg-detail how-detail paper" aria-live="polite"></aside>
-      <div class="cfg-foot"><section class="overall"><h5>OVERALL DESIGN PHILOSOPHY</h5><div class="ovs">${OV.map(ovBlock).join('')}<span class="ov-add">＋ 今後追加</span></div></section><span class="hint">ブロック・設計観点を選ぶと設計思想 · Esc で全体へ · ← → で順に移動</span></div></div>`
+    ? `<div class="cfg how"><div class="cfg-stage">${stageHTML()}<section class="overall"><h5>OVERALL DESIGN PHILOSOPHY</h5><div class="ovs">${OV.map(ovBlock).join('')}<span class="ov-add">＋ 今後追加</span></div></section></div><aside class="cfg-detail how-detail paper" aria-live="polite"></aside>
+      <div class="cfg-foot"><span class="hint">ブロック・設計観点を選ぶと設計思想 · Esc で全体へ · ← → で順に移動</span></div></div>`
     : `<div class="cfg"><div class="cfg-stage">${stageHTML()}</div><aside class="cfg-detail paper" aria-live="polite"></aside>
     <div class="cfg-foot"><span class="hint">ブロックを選ぶと詳細 · Esc で全体へ · ← → で順に移動</span>${legend}</div></div>`;
    fit(); applySel(false); rise(body);
@@ -473,7 +473,15 @@ const system2Architecture = (() => {
    const wrap = body.querySelector('.cfg-stage'), stage = body.querySelector('#archStage'); if (!wrap || !stage) return;
    const mobile = innerWidth < 780, W = wrap.clientWidth, H = mobile ? W * 640 / 1200 : wrap.clientHeight;
    let s, x, y;
-   if (how() && (sel || ov) && !mobile) { const bx = 140, by = 92, bw = 920, bh = 406, aw = W * .335; s = Math.min(aw / bw, (H - 10) / bh); x = (aw - bw * s) / 2 - bx * s; y = (H - bh * s) / 2 - by * s; }
+   if (how() && (sel || ov) && !mobile) {
+    const bx = 140, by = 92, bw = 920, bh = 406, aw = W * .335, gap = 22, o = wrap.querySelector('.overall');
+    s = aw / bw; if (o) o.style.width = bw * s + 'px';
+    const oh = o ? o.offsetHeight : 0;
+    s = Math.min(aw / bw, (H - 10 - gap - oh) / bh);
+    const top = Math.max(0, (H - bh * s - gap - oh) / 2), left = (aw - bw * s) / 2;
+    x = left - bx * s; y = top - by * s;
+    if (o) { o.style.width = bw * s + 'px'; o.style.left = left + 'px'; o.style.top = top + bh * s + gap + 'px'; }
+   }
    else if (sel && !mobile) { const aw = W * .335; s = Math.min(aw / 1200, (H - 10) / 640); x = 0; y = Math.max(0, (H - 640 * s) / 2 - 10); }
    else { s = Math.min(W / 1200, H / 640); x = (W - 1200 * s) / 2; y = Math.max(0, (H - 640 * s) / 2); }
    stage.style.transform = `translate(${x}px,${y}px) scale(${s})`;

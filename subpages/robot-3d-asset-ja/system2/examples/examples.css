@@ -1,0 +1,23 @@
+/* Small, rounded tags arranged left to right beside the detail heading. */
+.dpe-heading-row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:8px}
+.dpe-heading-row>.ad-head{flex:1;min-width:0}
+.dpe-previews{display:flex;flex-direction:row;flex-wrap:nowrap;gap:6px;align-items:center;justify-content:flex-end;flex:none;max-width:100%}
+.dpe-card{display:inline-flex;align-items:center;flex-shrink:1;min-width:0;gap:6px;width:auto;padding:4px 10px;text-align:left;border:1px solid #c6d8e4;border-radius:999px;background:#ffffffc8;color:#244256;transition:background .2s,border-color .2s}
+.dpe-card small{font-family:ui-monospace,monospace;font-size:9px;line-height:1.5;color:#537d98}
+.dpe-card b{font-size:10.5px;line-height:1.5;font-weight:550;color:#244256;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.dpe-card:hover{border-color:#7ca6bf;background:#eaf3f8}
+.dpe-card:focus-visible{outline:2px solid #1268a6;outline-offset:3px}
+/* The original Japanese card is the entire modal; its surroundings remain visible. */
+html.dpe-open{overflow:hidden}
+.dpe-modal{color-scheme:light;width:min(70vw,calc(76dvh*1.7777778));max-width:none;max-height:76dvh;margin:auto;padding:0;border:0;border-radius:18px;overflow:hidden;background:#fff;box-shadow:0 20px 70px #0007}
+.dpe-modal[open]{display:block;animation:dpeIn .25s ease-out}
+@keyframes dpeIn{from{opacity:0}to{opacity:1}}
+.dpe-modal::backdrop{background:#080e1b99;backdrop-filter:blur(5px)}
+.dpe-frame{display:block;width:100%;height:auto;aspect-ratio:16/9;border:0;background:#fff}
+@media(max-width:700px){
+ .dpe-heading-row{flex-direction:column;gap:6px}
+ .dpe-previews{justify-content:flex-start}
+ .dpe-card{padding:4px 9px}
+ .dpe-modal{border-radius:12px}
+}
+@media(prefers-reduced-motion:reduce){.dpe-modal[open]{animation:none}.dpe-card{transition:none}}

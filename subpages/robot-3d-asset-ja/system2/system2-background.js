@@ -53,8 +53,13 @@ const backgroundResearch = {
   {d:'2026.09',n:'RegenHarness',u:'https://arxiv.org/abs/2609.27612',r:'Robot Skill の実行・結果検証・異常復旧・RSI を統合'},
   {d:'2026.09',n:'HarnessPAI',u:'https://arxiv.org/abs/2609.29166',r:'実行経験に基づきプログラムや Skill を改善'},
   {d:'2026.09',n:'DynaHarness',u:'https://arxiv.org/abs/2609.40306',r:'高速系と低速系の協調、実行監視、失敗の帰属と改善'},
+  {d:'2026.09',n:'Robo-Harness K1: Harnessing Robot-Use Agents via Perception Augmentation',u:'https://arxiv.org/abs/2609.29389',r:'知覚をツール化し、深度・幾何・視覚アンカーで動作を接地',more:'領域の特定と計測を呼び出し、行動後に再計測する。身体に合った観測と Tool 設計の事例。'},
   {d:'2026.10',n:'RoboHarness',u:'https://arxiv.org/abs/2610.14018',r:'Coding Agent の Workspace 形式で Robot Agent Harness を構成'},
-  {d:'2026.11',n:'Beyond the Model: Harness Software for Embodied Agents（Survey）',u:'https://www.preprints.org/manuscript/202611.1642',r:'計画・Skill 獲得・記憶・監視・自己進化の五側面で整理'}
+  {d:'2026.10',n:'Auriga Technical Report: A Task-Agnostic Agent Harness for Zero-Shot Embodied Manipulation',u:'https://arxiv.org/abs/2611.01112',r:'タスク理解・証拠・段階ごとの許容誤差で実行を検証',more:'計画と実行の Gap を扱い、動作中の乖離を検出して復旧する。完了条件と観測を結ぶ関連研究。'},
+  {d:'2026.11',n:'Beyond the Model: Harness Software for Embodied Agents（Survey）',u:'https://www.preprints.org/manuscript/202611.1642',r:'計画・Skill 獲得・記憶・監視・自己進化の五側面で整理'},
+  {d:'2026.11',n:'Tripwire: Robot Agents that Program Their Own Interrupts under Human Disturbance',u:'https://arxiv.org/abs/2611.27182',r:'軽量な監視プログラムで、実行中の変化に応じて中断',more:'Agent が割り込み条件を記述し、変化を検出すると動作を止めて再判断する。介入の時機と応答遅延が論点。'},
+  {d:'2026.11',n:'X-Harness — Toward Agentic Robotics: A Large-Scale Study of Harness Design for Robot-Use Agents',u:'https://arxiv.org/abs/2611.34778',r:'動作の抽象度・Context・コード構造・呼出時機を比較',more:'8 ベンチマークの制御実験。構造化が有効な条件は、モデルと下位方策の能力によって変わる。'},
+  {d:'2026.12',n:'SEER: State-Estimated Event-Triggered Replanning for Frozen Robot Foundation Models',u:'https://arxiv.org/abs/2612.09158',r:'状態の変化と予測のずれで、再計画の時機を決める',more:'目標条件の変化・動作のずれを Trigger とし、記憶と安全フィルタを組み合わせる。推論回数と実行品質を評価。'}
  ],
  naming:[
   ['名称','Robot Agent Harness','LLM-based Adaptive Robot Agent Architecture'],
@@ -63,6 +68,15 @@ const backgroundResearch = {
   ['技術的要素','Tools・Skills・Memory・Runtime','推論・判断・適応・能力の構成'],
   ['成果','実装・システム設計','仮説・手法・実験検証'],
   ['適用場面','技術紹介・産業連携','論文・学会・研究議論']
+ ],
+ /* Research candidates: questions to test, not claims of a new or solved method. */
+ discussion:[
+  {n:'能力と完了条件の一致',en:'Capability & Completion',q:'下位 Skill の成功は、元のタスクの達成を意味するか。目的を保ちながら、中間の手段を変更できるか。',eval:'誤った完了報告・過度な停止・未見設定への移転',refs:[['SayCan','https://arxiv.org/abs/2204.01691'],['Auriga','https://arxiv.org/abs/2611.01112'],['VIGIL','https://arxiv.org/abs/2605.08747']]},
+  {n:'証拠の有効性',en:'Evidence Validity',q:'動作や環境変化の後も、過去の観測はその判断を支えられるか。必要な証拠だけを更新できるか。',eval:'古い証拠による誤判定・再観測の回数',refs:[['ContractBench · API の評価','https://arxiv.org/abs/2605.17281'],['ROBOTIS · 実装例','https://docs.robotis.com/technical-story/ai-worker-codex/']]},
+  {n:'推論と介入の時機',en:'Reasoning & Intervention',q:'いつ LLM を呼び、何を Context に渡すか。通常実行を妨げず、異常には早く対応できるか。',eval:'成功率・応答遅延・Token・呼び出し回数',refs:[['X-Harness','https://arxiv.org/abs/2611.34778'],['Tripwire','https://arxiv.org/abs/2611.27182'],['SEER','https://arxiv.org/abs/2612.09158']]},
+  {n:'記憶の更新と訂正',en:'Memory & Revision',q:'過去の経験を再利用しつつ、環境や身体設定の変化に合わせて誤った知識を訂正できるか。',eval:'記憶の更新・誤った再利用・長期の成功率',refs:[['MEMOBench','https://arxiv.org/abs/2609.07047']]},
+  {n:'観測の十分さ',en:'Task-Sufficient Perception',q:'今の視野で判断してよいか。遮蔽や死角を見極め、追加の視点・移動・質問を選べるか。',eval:'確認漏れ・観測コスト・不確かさの報告',refs:[['Robo-Harness K1','https://arxiv.org/abs/2609.29389'],['Active Perception','https://arxiv.org/abs/2612.20083']]},
+  {n:'効果の切り分けと一般化',en:'Evaluation & Generalization',q:'改善はモデル・情報量・Runtime のどこから生まれるか。タスクや設定を変えても効果が続くか。',eval:'共通条件での比較・要素別の検証・独立した正解判定',refs:[['X-Harness','https://arxiv.org/abs/2611.34778'],['VIGIL','https://arxiv.org/abs/2605.08747']]}
  ],
  /* ② vs traditional robot system */
  tradFlow:['Navigation Failure','事前定義された Recovery Logic','Spin / BackUp / Clear Costmap','再試行・失敗判定'],
@@ -145,6 +159,11 @@ const system2Background = (() => {
   bea: ref('Anthropic 2024', 'Building Effective Agents', '事前に定義された流れに従う Workflow と、LLM が手順とツール利用を自ら決める Agent を区別した。', 'https://www.anthropic.com/research/building-effective-agents'),
   oai: ref('OpenAI', 'A Practical Guide to Building AI Agents', 'Model・Tools・Instructions による Agent の構成。外部ツールの利用と結果に基づく修正。', 'https://openai.com/business/guides-and-resources/a-practical-guide-to-building-ai-agents/'),
   ehla: ref('Anthropic 2025', 'Effective Harnesses for Long-running Agents', '状態と成果物を引き継ぎ、複数のセッションをまたいで作業を続ける Harness の構成。', 'https://www.anthropic.com/research/effective-harnesses-for-long-running-agents'),
+  saycan: ref('SayCan 2022', 'Do As I Can, Not As I Say: Grounding Language in Robotic Affordances', 'LLM が提案する手順を、ロボットが実行できる Skill とその実行可能性に結び付けた。', 'https://arxiv.org/abs/2204.01691'),
+  monologue: ref('Inner Monologue 2022', 'Inner Monologue: Embodied Reasoning through Planning with Language Models', '実行結果・環境の説明・Human の応答を戻し、閉ループで計画を修正する。', 'https://arxiv.org/abs/2207.05608'),
+  rosa: ref('ROSA 2024–25', 'Enabling Novel Mission Operations and Interactions with ROSA: The Robot Operating System Agent', '自然言語と ROS / ROS 2 をツールで接続。モジュール化、パラメータ検証と制約の適用。2024 年公開、IEEE Aerospace 2025 採択。', 'https://arxiv.org/abs/2410.06472'),
+  k1: ref('K1 2026', 'Robo-Harness K1: Harnessing Robot-Use Agents via Perception Augmentation', '深度・幾何・視覚アンカーをツール化し、観測・動作・再計測をつなぐ。preprint。', 'https://arxiv.org/abs/2609.29389'),
+  xh: ref('X-Harness 2026', 'Toward Agentic Robotics: A Large-Scale Study of Harness Design for Robot-Use Agents', '動作抽象・Context・コード構造・モデル呼出時機を制御実験で比較する。preprint。', 'https://arxiv.org/abs/2611.34778'),
   hepa: ref('2026.06 · preprint', 'Harness Engineering for Physical AI', 'Robot Middleware を Harness Layer として位置づけ、安全性・制御権・実行管理を扱う。', 'https://arxiv.org/abs/2606.09416')
  };
  const refChip = (r, label) => `<span class="rchip"${tip(`<small>${esc(r.a)}</small><b>${esc(r.t)}</b><p>${esc(r.p)}</p>${link('原典を開く', r.u)}`)}>${esc(label || r.a)}</span>`;
@@ -162,10 +181,10 @@ const system2Background = (() => {
  const HTIMELINE = [
   {y:'電気工学', t:'Wiring Harness', d:'配線を束ね、部品どうしを確実につなぐ構成部品', refs:[]},
   {y:'ソフトウェア工学', t:'Test Harness', d:'対象を呼び出し、実行・観測・評価する外部の基盤', refs:[]},
-  {y:'2022–23', t:'LLM Agent Loop', d:'推論・ツール呼び出し・観測を、モデルの外側で回す', refs:['react'], hl:true},
-  {y:'2024–25', t:'Agent SDK · Coding Agent', d:'Tools・Skills・Context・権限を備えた実行環境（Codex・Claude Code）', refs:['bea','oai'], hl:true},
+  {y:'2022–23', t:'LLM Agent Loop', d:'推論・ツール呼び出し・観測を、モデルの外側で回す', refs:['react','saycan','monologue'], hl:true},
+  {y:'2024–25', t:'Agent SDK · Coding Agent', d:'Tools・Skills・Context・権限を備えた実行環境（Codex・Claude Code）', refs:['bea','oai','rosa'], hl:true},
   {y:'2025', t:'Agent Harness', d:'Agent = Model + Harness。長時間タスクの状態と継続性を管理', refs:['ehla'], hl:true},
-  {y:'2026', t:'Physical AI · Robot Harness', d:'ロボットの安全・制御権・実行管理を扱う Harness 研究', refs:['hepa'], hl:true}
+  {y:'2026', t:'Physical AI · Robot Harness', d:'ロボットの安全・制御権・実行管理を扱う Harness 研究', refs:['hepa','k1','xh'], hl:true}
  ];
  const COMPONENTS = [
   ['doc', 'Agent Skill / Knowledge', '必要な知識と手順を選び、判断のときに渡す', 'Instructions · Skills · 参照資料'],
@@ -184,9 +203,9 @@ const system2Background = (() => {
  const icon = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
 
  const TABS = [
-  {n:'Overview', s:'全体像と研究の問い', a:'ロボットの知能（LLM）と身体（既存の Robot System）をつなぐ実行基盤を作り、未知の状況でもタスクをやり遂げられるかを問う。'},
-  {n:'Why “Robot Harness”?', s:'なぜ Robot Harness と呼ぶのか', a:'Agent = Harness + LLM。本システムは LLM の外側で知識・状態・ツール・実行を管理する Harness そのもの。'},
-  {n:'Why Robot-specific?', s:'なぜロボット専用の Harness が必要か', a:'vs 従来の Robot System：推論で既存能力の使い方を変える。vs General-purpose Harness：ロボットに合わせた設計で、汎用 Agent の知能を発揮させる。'}
+  {n:'全体像', s:'Overview', a:'ロボットの知能（LLM）と身体（既存の Robot System）をつなぐ実行基盤を作り、未知の状況でもタスクをやり遂げられるかを問う。'},
+  {n:'なぜ”Agent”？なぜ ”Harness”？', s:'Why “Robot Harness”?', a:'Agent = Harness + LLM。本システムは LLM の外側で知識・状態・ツール・実行を管理する Harness そのもの。'},
+  {n:'ロボット専用harnessが必要？', s:'Why Robot-specific?', a:'vs 従来の Robot System：推論で既存能力の使い方を変える。vs General-purpose Harness：ロボットに合わせた設計で、汎用 Agent の知能を発揮させる。'}
  ];
  const tags = (i, big) => `<nav class="cx-tags${big ? ' big' : ''}" role="tablist" aria-label="Background &amp; Motivation">${TABS.map((t, k) =>
   `<button class="cx-tag" role="tab" data-key="bg${k}" data-cx-tab="${k}" aria-selected="${i === k}"><i>0${k + 1}</i><span><b>${t.n}</b><small>${t.s}</small>${big && k ? `<em>${t.a}</em>` : ''}</span>${big && k ? '<u>↗</u>' : ''}</button>`).join('')}</nav>`;
@@ -243,18 +262,24 @@ const system2Background = (() => {
   const IURL = ['https://www.anthropic.com/research/effective-harnesses-for-long-running-agents', 'https://openai.github.io/openai-agents-python/running_agents/', 'https://developers.openai.com/tracks/building-agents', 'https://openai.com/business/guides-and-resources/a-practical-guide-to-building-ai-agents/'];
   const chip = (cls, label, u, tipHTML) => `<a class="echip ${cls}" href="${u}" target="_blank" rel="noopener noreferrer"${tip(tipHTML)}>${esc(label)}</a>`;
   const industry = R.industryRefs.map(([org, t, rel], i) => chip('', `${org} · ${t.replace(/（.*?）/, '')}`, IURL[i], `<small>${esc(org)}</small><b>${esc(t)}</b><p>本研究との関連：${esc(rel)}</p>${link('資料を開く', IURL[i])}`)).join('');
-  const papers = R.roboticsPapers.map(p => `<li><span class="ra">${esc(p.d)}</span><a href="${p.u}" target="_blank" rel="noopener noreferrer"${tip(`<small>${esc(p.d)} · preprint を含む</small><b>${esc(p.n)}</b><p>${esc(p.r)}</p>${link('論文を開く', p.u)}`)}>${esc(p.n.split(/[:—（]/)[0].trim())}</a><span class="rc">${esc(p.r)}</span></li>`).join('');
+  const papers = R.roboticsPapers.map(p => `<li><span class="ra">${esc(p.d)}</span><a href="${p.u}" target="_blank" rel="noopener noreferrer"${tip(`<small>${esc(p.d)} · preprint を含む</small><b>${esc(p.n)}</b><p>${esc(p.r)}</p>${p.more ? `<p>${esc(p.more)}</p>` : ''}${link('論文を開く', p.u)}`)}>${esc(p.n.split(/[:—（]/)[0].trim())}</a><span class="rc">${esc(p.r)}</span></li>`).join('');
   const projects = R.projects.map(p => chip('robot', p.n, p.u, `<small>関連プロジェクト · ${esc(p.k)}</small><b>${esc(p.n)}</b><p>${esc(p.t)}</p>${link('GitHub', p.u)}`)).join('');
   const naming = `<div class="kvt">${R.naming.slice(1).map(([k, a, b]) => `<b>${k}</b><span>${a}</span><span>${b}</span>`).join('')}</div>`;
   return `<article class="dt dt-harness" style="--c:${C.mint}">
    <div class="dt-h"><small>HARNESS · 本研究の対象</small><h3>Harness ── モデルの外側で、知識・状態・ツール・実行を管理する仕組み</h3><p>Agent ＝ Model ＋ Harness。Codex や Claude Code も同じ構成をとる。本システムはこの Harness をロボットのために作る。</p></div>
-   ${zone('①', 'Harness の発展 <em>「束ねてつなぐ」から「モデルの能力を引き出す実行基盤」へ</em>', htl(HTIMELINE))}
+   ${zone('①', 'Harness の発展 <em>「束ねてつなぐ」から「モデルの能力を引き出す実行基盤」へ</em>', `${htl(HTIMELINE)}<p class="hline-note">LLM とロボットの能力・実行フィードバックを結ぶ研究は 2022 年から続く。近年の Harness 研究は、その接続・状態管理・検証の設計を扱う。</p>`)}
    <div class="hsplit">
     ${zone('②', 'Harness の主な構成要素', `<div class="hcomps">${comps}</div><p class="take">本システムはこれらをすべて備え、LLM の外側で Context・Memory・Tools・Skills・実行制御・検証を担う。</p>`)}
     ${zone('③', '代表的な研究・事例 <em>カーソルで要点</em>', `<div class="rlist"><h5>産業界の資料</h5><div class="evid">${industry}</div><h5>ロボティクスの研究 · 2026</h5><ul>${papers}</ul><h5>オープンソースの実装</h5><div class="evid">${projects}</div></div>
      <p class="rfoot">Robot Harness は独自の造語ではなく、研究対象になりつつある。 <span class="echip ghost"${tip(`<small>二つの呼び方</small><div class="kvt head"><b></b><span>工学・産業界</span><span>学術・研究</span></div>${naming}<p>技術紹介では Robot Agent Harness、論文では LLM-based Adaptive Robot Agent Architecture を使い分ける。</p>`)}>論文での呼び方 ⓘ</span></p>`)}
    </div>
+   <div class="hdiscussion-entry"><button type="button" class="echip robot" data-h-discussion aria-haspopup="dialog" aria-controls="harnessDiscussion">Discussion ↗</button><span>今後の研究課題を開く</span></div>
   </article>`;
+ }
+ function discussionContent() {
+  return `<div class="hdiscussion-head"><div><small>DISCUSSION · ROBOT HARNESS</small><h2 id="hdiscussionTitle">今後の研究課題</h2><p id="hdiscussionIntro">既存研究を踏まえ、今後検証したい問いと評価の観点。</p></div><button type="button" data-h-discussion-close autofocus aria-label="閉じる">×</button></div>
+   <div class="hdiscussion-body"><div class="hdiscussion-grid">${R.discussion.map((d, i) => `<section class="hdiscussion-card"><small>${String(i + 1).padStart(2, '0')} · ${esc(d.en)}</small><h3>${esc(d.n)}</h3><p>${esc(d.q)}</p><div class="hdiscussion-eval"><b>評価の観点</b><span>${esc(d.eval)}</span></div><div class="hdiscussion-refs">${d.refs.map(([n, u]) => `<a class="echip robot" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(n)} ↗</a>`).join('')}</div></section>`).join('')}</div>
+   <p class="hdiscussion-note">研究候補であり、新規性や効果は今後の検証対象。情報は 2026-12-18 時点、preprint を含む。一般の API Agent を扱う研究は、その範囲を併記した。</p></div>`;
  }
 
  /* ---- LLM: Context → LLM → Output, drawn large ---- */
@@ -283,7 +308,29 @@ const system2Background = (() => {
  const DETAIL = [agentDetail, harnessDetail, llmDetail];
  function mount(root, choose) {
   root.innerHTML = '<div class="cx cx-bg"></div>';
-  const cx = root.firstChild, sub = [0, 0, 0]; let cur = -1;
+  const cx = root.firstChild, sub = [0, 0, 0]; let cur = -1, discussion = null;
+  const openDiscussion = () => {
+   if (!discussion) {
+    discussion = document.createElement('dialog');
+    discussion.id = 'harnessDiscussion'; discussion.className = 'hdiscussion paper';
+    discussion.style.setProperty('--c', C.mint);
+    discussion.setAttribute('aria-labelledby', 'hdiscussionTitle');
+    discussion.setAttribute('aria-describedby', 'hdiscussionIntro');
+    discussion.innerHTML = discussionContent();
+    discussion.addEventListener('click', e => {
+     if (e.target.closest('[data-h-discussion-close]')) discussion.close();
+     else if (e.target === discussion) {
+      const r = discussion.getBoundingClientRect();
+      if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) discussion.close();
+     }
+    });
+    discussion.addEventListener('close', () => { if (!discussion.open) document.documentElement.classList.remove('hdiscussion-open'); });
+    document.body.appendChild(discussion);
+   }
+   document.documentElement.classList.add('hdiscussion-open');
+   discussion.showModal();
+   discussion.querySelector('.hdiscussion-body').scrollTop = 0;
+  };
   const side = i => i === 1 ? sideName(sub[1]) : system2Story.side(sub[2]);
   const paintSide = () => {
    if (cur === 1) cx.querySelectorAll('[data-bg-sub]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.bgSub === sub[1]));
@@ -302,6 +349,7 @@ const system2Background = (() => {
    return true;
   };
   root.addEventListener('click', e => {
+   if (e.target.closest('[data-h-discussion]')) { openDiscussion(); return; }
    const t = e.target.closest('[data-cx-tab]'); if (t) { choose(+t.dataset.cxTab); return; }
    const s = e.target.closest('[data-bg-sub]');
    if (s && cur === 1) { if (+s.dataset.bgSub !== sub[1]) { sub[1] = +s.dataset.bgSub; paintMain(); } return; }
@@ -313,6 +361,7 @@ const system2Background = (() => {
    if (cur === 2 && e.target.closest('.bg-main') && !e.target.closest('button,a,[data-tip],[data-case],input,select,video,.cx-tip')) system2Story.step(1);
   });
   addEventListener('keydown', e => {
+   if (discussion?.open) { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') e.stopImmediatePropagation(); return; }
    if ((e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') || e.target.closest?.('input,textarea,select') || e.metaKey || e.ctrlKey || e.altKey) return;
    const r = root.getBoundingClientRect(); if (!(r.top < innerHeight * .5 && r.bottom > innerHeight * .5)) return;
    const k = e.key === 'ArrowRight' ? 1 : -1; let handled = false;
